@@ -17,6 +17,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      - run: cargo package --locked
       - run: python3 tests/terminal.py target/debug/towerview --demo
   oldest-rust:
     runs-on: ubuntu-latest

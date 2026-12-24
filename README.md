@@ -3,7 +3,7 @@
 A terminal dashboard for one Linux host. It finds the containers, services, Proxmox guests, disks and
 GPUs by itself, and shows them on any screen: a TV on a text console, a terminal, or SSH.
 
-![Demo](docs/demo-160x45.svg)
+![The demo: host, GPU, storage and guest panels above groups of services with their history](docs/demo.png)
 
 ## Try it
 
@@ -15,7 +15,18 @@ towerview                         # the dashboard
 
 ## Install
 
-You need Linux, and Rust 1.88 or newer to build it.
+You need Linux, a C compiler, and Rust 1.88 or newer to build it.
+
+From crates.io:
+
+```sh
+cargo install towerview
+```
+
+This puts it in `~/.cargo/bin`. To use it as root or as another user, also run
+`sudo install -m 755 ~/.cargo/bin/towerview /usr/local/bin/`.
+
+From source:
 
 ```sh
 git clone https://github.com/Athreyas/towerview && cd towerview
@@ -112,3 +123,8 @@ UPDATE=1 cargo test --test screens    # accept changed pictures
 
 [DESIGN.md](DESIGN.md) explains how discovery and the config work. `tests/e2e.sh` runs in CI only: it
 changes the machine it runs on.
+
+## Licence
+
+[MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), as you prefer. Unless you say otherwise, any
+contribution you submit is under both, without extra terms.

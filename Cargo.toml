@@ -4,7 +4,13 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.88"
 description = "Terminal dashboard that finds what runs on a Linux host and shows it on any screen."
-publish = false
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Athreyas/towerview"
+readme = "README.md"
+keywords = ["dashboard", "homelab", "monitoring", "tui", "proxmox"]
+categories = ["command-line-utilities", "visualization"]
+# Only what `cargo install` needs, plus the documents. Cargo adds Cargo.toml and Cargo.lock.
+include = ["/src/**", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
 [dependencies]
 ratatui = "0.30"
