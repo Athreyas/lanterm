@@ -69,6 +69,9 @@ hasnt root.txt "port:7080 " "published port listed twice"
 hasnt root.txt "port:7070 " "unit's port listed twice"
 [ ! -e /tmp/none.toml ] || fail "a dry run wrote a file"
 
+$ROOT towerview discover --dry-run --config /tmp/none.toml 2>pipe.txt | head -1 >/dev/null
+[ ! -s pipe.txt ] || { cat pipe.txt; fail "noise when the reader leaves"; }
+
 echo "== a stopped service is down"
 sudo systemctl stop demo-app
 $AS towerview --snapshot 160x45 | grep -q "DOWN" || fail "stopped service is not down"

@@ -2,6 +2,7 @@ use chrono::{DateTime, Local, Utc};
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::Terminal;
+use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 use std::time::{Duration, Instant};
@@ -10,6 +11,23 @@ use towerview::discover::{self, Health, Report};
 use towerview::model::State;
 use towerview::theme::Mode;
 use towerview::{collect, console, demo, history, svg, tv, ui};
+
+/// Like `println!`, but ends quietly when the reader has gone (`towerview discover | head`).
+macro_rules! say {
+    () => { say_raw!("\n") };
+    ($($a:tt)*) => {
+        if writeln!(std::io::stdout(), $($a)*).is_err() {
+            std::process::exit(0);
+        }
+    };
+}
+macro_rules! say_raw {
+    ($($a:tt)*) => {
+        if write!(std::io::stdout(), $($a)*).is_err() {
+            std::process::exit(0);
+        }
+    };
+}
 
 const HELP: &str = "\
 towerview: shows what runs on this host
@@ -93,12 +111,12 @@ fn run(a: Args) -> Result<(), String> {
     let path = a.config.clone().or_else(config::find);
     let load = || path.as_deref().map_or(Ok(Config::default()), Config::load);
     match words[..] {
-        ["help"] => print!("{HELP}"),
-        ["version"] => println!("towerview {}", env!("CARGO_PKG_VERSION")),
+        ["help"] => say_raw!("{HELP}"),
+        ["version"] => say!("towerview {}", env!("CARGO_PKG_VERSION")),
         ["check"] => {
             let p = path.as_ref().ok_or("there is no config file yet; towerview discover writes one")?;
             let c = Config::load(p)?;
-            println!("{}: ok, {} services in {} groups", p.display(), c.service.len(), c.group.len());
+            say!("{}: ok, {} services in {} groups", p.display(), c.service.len(), c.group.len());
         }
         ["discover"] => discover_command(&a)?,
         ["tv", "fingerprint"] => {
@@ -110,7 +128,7 @@ fn run(a: Args) -> Result<(), String> {
             let c = load()?;
             let t = c.tv.as_ref().ok_or("no [tv] in the config")?;
             let input = tv::input(t).map_err(|e| format!("tv: {e}"))?;
-            println!("tv on {} ({input})", tv::label(t, &input));
+            say!("tv on {} ({input})", tv::label(t, &input));
         }
         [] => {
             // The demo must look the same everywhere, so it ignores this host's config.
@@ -126,24 +144,24 @@ fn run(a: Args) -> Result<(), String> {
 }
 
 fn print_fingerprint(address: &str) -> Result<(), String> {
-    println!("fingerprint = \"{}\"", tv::fingerprint(address)?);
-    println!("# From {address}. Nothing was sent to it. Put this line under [tv] in the config.");
-    println!("# This trusts what answers now, so run it on a network you trust.");
+    say!("fingerprint = \"{}\"", tv::fingerprint(address)?);
+    say!("# From {address}. Nothing was sent to it. Put this line under [tv] in the config.");
+    say!("# This trusts what answers now, so run it on a network you trust.");
     Ok(())
 }
 
 fn print_report(r: &Report) {
-    println!("Sources");
+    say!("Sources");
     for s in &r.sources {
         match &s.health {
-            Health::Seen(t) => println!("  ok       {:<16} {t}", s.name),
-            Health::Absent(t) => println!("  -        {:<16} {t}", s.name),
-            Health::Limited(t, fix) => println!("  limited  {:<16} {t}\n           {:<16} {fix}", s.name, ""),
+            Health::Seen(t) => say!("  ok       {:<16} {t}", s.name),
+            Health::Absent(t) => say!("  -        {:<16} {t}", s.name),
+            Health::Limited(t, fix) => say!("  limited  {:<16} {t}\n           {:<16} {fix}", s.name, ""),
         }
     }
-    println!("\nServices");
+    say!("\nServices");
     for f in &r.found {
-        println!(
+        say!(
             "  {:<11} {:<14} {:<28} {}{}",
             format!("{:?}", f.status).to_lowercase(),
             f.group,
@@ -153,7 +171,7 @@ fn print_report(r: &Report) {
         );
     }
     if !r.failed_units.is_empty() {
-        println!("\nFailed units: {}", r.failed_units.join(", "));
+        say!("\nFailed units: {}", r.failed_units.join(", "));
     }
 }
 
@@ -170,7 +188,7 @@ fn discover_command(a: &Args) -> Result<(), String> {
     let report = discover::scan(&config, &local);
     print_report(&report);
     let merged = config::merge(existing.as_deref(), &report)?;
-    println!();
+    say!();
     let gone: Vec<&str> = config
         .service
         .iter()
@@ -180,15 +198,15 @@ fn discover_command(a: &Args) -> Result<(), String> {
         .map(|s| s.id.as_str())
         .collect();
     if !gone.is_empty() {
-        println!("In the config but not found (shown as down): {}", gone.join(", "));
+        say!("In the config but not found (shown as down): {}", gone.join(", "));
     }
     if a.dry_run {
-        println!("Dry run: {} new, nothing written to {}", merged.added.len(), path.display());
+        say!("Dry run: {} new, nothing written to {}", merged.added.len(), path.display());
     } else if existing.is_some() && merged.added.is_empty() {
-        println!("Nothing new. {} was not changed.", path.display());
+        say!("Nothing new. {} was not changed.", path.display());
     } else {
         config::write(&path, &merged.text)?;
-        println!("Added {} to the end of {}. What was there before did not change.", merged.added.len(), path.display());
+        say!("Added {} to the end of {}. What was there before did not change.", merged.added.len(), path.display());
     }
     Ok(())
 }
@@ -210,11 +228,11 @@ fn snapshot(config: &Config, a: &Args, (w, h): (u16, u16)) {
     });
     let b = term.backend().buffer();
     if a.svg {
-        print!("{}", svg::render(b));
+        say_raw!("{}", svg::render(b));
     } else {
         for y in 0..h {
             let line: String = (0..w).map(|x| b[(x, y)].symbol()).collect();
-            println!("{}", line.trim_end());
+            say!("{}", line.trim_end());
         }
     }
 }

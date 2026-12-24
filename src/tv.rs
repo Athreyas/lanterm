@@ -134,6 +134,7 @@ fn call(tv: &Tv, body: Option<Value>) -> Result<Value, String> {
     match result {
         Ok(r) => r.into_json().map_err(|_| "answer not understood".into()),
         Err(_) if pin.seen.lock().is_ok_and(|s| s.is_some_and(|f| f != expect)) => Err("certificate changed, token not sent".into()),
+        Err(ureq::Error::Status(401 | 403, _)) => Err("token refused".into()),
         Err(ureq::Error::Status(code, _)) => Err(format!("answered {code}")),
         Err(_) => Err("not answering".into()),
     }
