@@ -1,6 +1,6 @@
 //! Apply the config to what was found: names, groups, order, hiding, and what counts as down.
 
-use crate::config::{Config, Service as Entry};
+use crate::config::{compact, Config, Service as Entry};
 use crate::discover::{Found, Report};
 use crate::history::{Change, History};
 use crate::model::{Event, Group, Service, Source, Status};
@@ -62,11 +62,12 @@ pub fn arrange(report: &Report, config: &Config, history: &mut History, now: Dat
     for g in &config.group {
         place.insert(clean(&g.name), groups.len());
         let accent = Paint::parse(&g.color).unwrap_or(ACCENTS[groups.len() % ACCENTS.len()]);
-        groups.push(Group { name: clean(&g.name), accent, services: Vec::new() });
+        let compact = g.compact.unwrap_or_else(|| compact(&g.name));
+        groups.push(Group { name: clean(&g.name), accent, compact, services: Vec::new() });
     }
     for (name, service) in rows {
         let i = *place.entry(name.clone()).or_insert_with(|| {
-            groups.push(Group { name, accent: ACCENTS[groups.len() % ACCENTS.len()], services: Vec::new() });
+            groups.push(Group { compact: compact(&name), name, accent: ACCENTS[groups.len() % ACCENTS.len()], services: Vec::new() });
             groups.len() - 1
         });
         groups[i].services.push(service);

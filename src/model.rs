@@ -49,6 +49,8 @@ pub struct Service {
 pub struct Group {
     pub name: String,
     pub accent: Paint,
+    /// One line per service, however much room there is.
+    pub compact: bool,
     pub services: Vec<Service>,
 }
 

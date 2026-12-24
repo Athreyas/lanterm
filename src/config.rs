@@ -258,6 +258,15 @@ pub struct Group {
     pub color: String,
     #[serde(default)]
     pub hide: bool,
+    /// One line per service. Not set: see `compact`.
+    #[serde(default)]
+    pub compact: Option<bool>,
+}
+
+/// Storage and backups are many and dull, so they are short unless the config says otherwise.
+pub fn compact(group: &str) -> bool {
+    let name = group.to_lowercase();
+    name.contains("storage") || name.contains("backup")
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]

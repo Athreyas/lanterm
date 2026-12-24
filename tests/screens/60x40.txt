@@ -1,0 +1,40 @@
+─ Lanterm ──────────────────────────────────────────────────
+nimbus  ·  demo   1 DOWN                   Thu 01 Jan  17:12
+
+host               up 23d 5h   gpu               Example 16
+cpu   ██████░░░░░░░░░░░  33%   util  █████░░░░░░░░░░░░  32%
+ram   ████░░░░░░ 28.6G/64.0G   vram  ███████░░░ 11.2G/16.0G
+load  1.97   50°C              temp  58°C   36 W
+guest 14/15   sandbox off      model example-9b
+
+storage
+root  ██████░░░░░░░░░░░  33%
+fast  ███████████░░░░░░  66%
+data  ████████░░░░░░░░░  45%
+net   ↓ 25M        ↑ 11M
+
+core                           ai
+● Hypervisor       100% ■■■■   ● Language model   100% ■■■■
+● Guests           100% ■■■■   ● Chat             100% ■■■■
+● Backups          100% ■■■■   ● Speech           100% ■■■■
+                               ● Image studio    98.9% ■■■■
+network               1 down   ● Notebooks        100% ■■■■
+● Reverse proxy    100% ■■■■
+● Name server      100% ■■■■   storage
+● Certificates     100% ■■■■   ● File server      100% ■■■■
+● Sign-in         95.2% ■■■■   ● Shared folders   100% ■■■■
+                               ● File browser     100% ■■■■
+
+
+
+
+needs attention                                        2 now
+Sign-in                                             down 12m
+Logs                                                 wait 1m
+Web browser                                         back 29m
+
+recent                                                    37
+● 31 Dec backed up chat (213)
+● 30 Dec backed up files (210)
+● 30 Dec backed up handbook (207)
+ arrows page 1/2    i 1 not visible TV connected to nimbus

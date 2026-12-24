@@ -1,15 +1,15 @@
 nimbus   1 DOWN          Lanterm   17:12
 cpu 33%   ram 45%   gpu 32%   root 33%
-╭ ● core ─────────────────────────── 3 ╮
-│ ● Hypervisor       100% ■■■■■■■■■■■■ │
-│ ● Guests           100% ■■■■■■■■■■■■ │
-│ ● Backups          100% ■■■■■■■■■■■■ │
-│                                      │
-╰──────────────────────────────────────╯
-╭ ● needs attention ──────────── 2 now ╮
-│ Sign-in                     down 12m │
-│ Logs                         wait 1m │
-│ Web browser                 back 29m │
-│ Image studio                back 37m │
-╰──────────────────────────────────────╯
+core
+● Hypervisor       100% ■■■■■■■■■■■■■■■■
+● Guests           100% ■■■■■■■■■■■■■■■■
+● Backups          100% ■■■■■■■■■■■■■■■■
+
+
+
+
+needs attention                    2 now
+Sign-in                         down 12m
+Logs                             wait 1m
+Web browser                     back 29m
  arrows page 1/7    i 1 not visible

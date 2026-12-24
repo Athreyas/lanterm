@@ -30,6 +30,7 @@ fn standard(services: Option<usize>) -> State {
 fn pictures() {
     let ascii = "[display]\nglyphs = \"ascii\"";
     let cases = [
+        ("60x40", "", None, 60, 40),
         ("160x45", "", None, 160, 45),
         ("120x33", "", None, 120, 33),
         ("80x24", "", None, 80, 24),
@@ -125,40 +126,103 @@ fn hidden_keys_and_panels() {
         45,
     );
     assert!(text.contains("root shell") && text.contains("storage"));
-    for gone in ["● host", "● gpu", "● guests ─", "needs attention", "recent"] {
+    for gone in ["cpu ", "vram", "guest ", "needs attention", "recent", "│"] {
         assert!(!text.contains(gone), "{gone}\n{text}");
     }
 }
 
-#[test]
-fn attention_scrolls_and_shows_every_item() {
-    // More items than lines, and fewer.
-    for units in [30, 2] {
-        let mut state = standard(None);
-        state.failed_units = (0..units).map(|i| format!("unit-{i:02}")).collect();
-        let mut v = view("");
-        let mut frames = Vec::new();
-        for _ in 0..40 {
-            frames.push(draw(&state, &v, 160, 45).0);
-            v.now += chrono::Duration::seconds(2);
-        }
-        assert!(frames.windows(2).all(|f| f[0] != f[1]), "stood still with {units}");
-        for name in state.failed_units.iter().map(String::as_str).chain(["down 12m"]) {
-            assert!(frames.iter().any(|f| f.contains(name)), "{name} never shown");
-        }
-        // One line up at each step.
-        let line = |f: &String, name: &str| f.lines().position(|l| l.contains(name));
-        let steps = frames.windows(2).filter_map(|f| Some((line(&f[0], "unit-01")?, line(&f[1], "unit-01")?)));
-        let (up, other): (Vec<_>, Vec<_>) = steps.partition(|(a, b)| *a == b + 1);
-        assert!(!up.is_empty() && other.iter().all(|(a, b)| a < b), "{up:?} {other:?}");
+/// The demo with other numbers of alerts and recent events.
+fn tuned(alerts: usize, recent: usize) -> State {
+    let mut s = standard(None);
+    demo::tune(&mut s, DateTime::from_timestamp(demo::SNAPSHOT_AT, 0).unwrap(), Some(alerts), Some(recent));
+    s
+}
+
+/// One frame every 2 s, only the part right of the thin line, split at the "recent" heading.
+fn right_side(s: &State, w: u16, h: u16, frames: usize) -> Vec<(Vec<String>, Vec<String>)> {
+    let mut v = view("");
+    let mut out = Vec::new();
+    for _ in 0..frames {
+        let text = draw(s, &v, w, h).0;
+        let side: Vec<String> = text.lines().filter_map(|l| l.rsplit_once('│')).map(|(_, r)| r.trim().to_string()).collect();
+        let at = side.iter().position(|l| l.starts_with("recent")).unwrap();
+        out.push((side[..at].to_vec(), side[at..].to_vec()));
+        v.now += chrono::Duration::seconds(2);
     }
-    // Nothing to scroll: the box stands still.
-    let mut state = State { groups: standard(None).groups, ..Default::default() };
-    state.groups.iter_mut().flat_map(|g| &mut g.services).for_each(|s| {
-        s.status = lanterm::model::Status::Up;
-        s.track = Default::default();
-    });
-    assert!(draw(&state, &view(""), 160, 45).0.contains("│ all quiet"));
+    out
+}
+
+const SIZES: [(u16, u16); 5] = [(160, 45), (120, 33), (100, 30), (80, 24), (240, 67)];
+
+#[test]
+fn attention_rolls_only_with_several_alerts() {
+    for (w, h) in SIZES {
+        for alerts in [0, 1, 2, 24] {
+            let f = right_side(&tuned(alerts, 3), w, h, 30);
+            assert!(f[0].0[0].starts_with("needs attention"), "{:?}", f[0].0);
+            let moves = f.windows(2).all(|f| f[0].0 != f[1].0);
+            let still = f.windows(2).all(|f| f[0].0 == f[1].0);
+            assert!(if alerts > 1 { moves } else { still }, "{alerts} alerts at {w}x{h}");
+            let shown = |t: &str| f.iter().any(|f| f.0.iter().any(|l| l.contains(t)));
+            match alerts {
+                0 => assert!(shown("all quiet")),
+                1 => assert!(shown("Hypervisor") && shown("1 now")),
+                2 => assert!(shown("Hypervisor") && shown("Guests")),
+                _ => assert!(shown("Hypervisor") && shown("Sign-in") && shown("Handbook")),
+            }
+        }
+    }
+    // What recovered is not an alert. It does not start the rolling, and what does not fit is counted.
+    let mut state = tuned(1, 3);
+    let at = DateTime::from_timestamp(demo::SNAPSHOT_AT, 0).unwrap();
+    state.groups.iter_mut().flat_map(|g| &mut g.services).skip(1).for_each(|s| s.track.last_bad = Some(at));
+    let f = right_side(&state, 120, 33, 5);
+    assert!(f.windows(2).all(|f| f[0].0 == f[1].0) && f[0].0[1].starts_with("Hypervisor"));
+    assert!(f[0].0.iter().any(|l| l.contains("more")), "{:?}", f[0].0);
+}
+
+#[test]
+fn recent_is_a_list_that_shows_everything() {
+    for (w, h) in SIZES {
+        for (n, fits) in [(0, true), (2, true), (50, false)] {
+            let state = tuned(1, n);
+            let f = right_side(&state, w, h, 120);
+            assert_eq!(f.windows(2).all(|f| f[0].1 == f[1].1), fits, "{n} events at {w}x{h}");
+            let seen: Vec<String> = f.iter().map(|f| f.1[1..].join(" ")).collect();
+            for e in &state.events {
+                // Long ones are broken into lines, so look for the first words.
+                let start: String = e.text.split(' ').take(2).collect::<Vec<_>>().join(" ");
+                assert!(seen.iter().any(|s| s.contains(&start)), "{start} at {w}x{h}");
+            }
+            assert!(n > 0 || seen[0].contains("nothing yet"));
+        }
+    }
+    // One line up at a time, newest first, and the whole of a long text.
+    let f = right_side(&tuned(0, 50), 160, 45, 3);
+    assert_eq!(f[0].1[2..12], f[1].1[1..11]);
+    let all = right_side(&tuned(0, 8), 160, 45, 1)[0].1.join(" ");
+    let place = |t: &str| all.find(t).unwrap_or_else(|| panic!("{t}: {all}"));
+    assert!(place("Sign-in went down") < place("Web browser is back") && place("winter") < place("needed"));
+}
+
+#[test]
+fn no_boxes_and_the_right_side_has_only_two_sections() {
+    for (w, h) in SIZES {
+        let text = draw(&standard(None), &view(""), w, h).0;
+        assert!(!text.contains(['╭', '╮', '╰', '╯']));
+        let side = &right_side(&standard(None), w, h, 1)[0];
+        for other in ["storage", "guest ", "host", "gpu", "■"] {
+            assert!(!side.0.iter().chain(&side.1).any(|l| l.contains(other)), "{other} at {w}x{h}");
+        }
+        assert!(text.contains("guest") && text.contains("fast") && text.contains("root"));
+    }
+}
+
+#[test]
+fn a_narrow_screen_keeps_both_lists_under_the_services() {
+    let text = draw(&standard(None), &view(""), 60, 40).0;
+    let line = |t: &str| text.lines().position(|l| l.starts_with(t)).unwrap_or_else(|| panic!("{t}\n{text}"));
+    assert!(line("core") < line("needs attention") && line("needs attention") < line("recent"));
 }
 
 #[test]

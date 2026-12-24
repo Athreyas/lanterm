@@ -8,7 +8,7 @@ connected to the machine.
 
 The name is *lantern* plus *terminal*: a terminal app that lights up your lab.
 
-![The demo: host, GPU, storage and guest panels above groups of services with their history](docs/demo.png)
+![The demo: host, GPU and storage above groups of services with their history; alerts and recent events on the right](docs/demo.png)
 
 ## Try it
 

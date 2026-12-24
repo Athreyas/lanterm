@@ -9,12 +9,12 @@ use crate::config::{Config, Glyphs, Panel};
 use crate::model::*;
 use crate::theme::*;
 use chrono::{DateTime, FixedOffset, Utc};
-use layout::{Cell, Row};
-use ratatui::layout::{Alignment, Constraint, Layout, Rect};
+use layout::{Plan, Size};
+use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Color, Style};
 use ratatui::symbols::border;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Padding, Paragraph, Wrap};
+use ratatui::widgets::{Block, Paragraph, Wrap};
 use ratatui::Frame;
 
 struct Symbols {
@@ -56,8 +56,11 @@ const ASCII: Symbols = Symbols {
 
 const NAME: &str = "Lanterm";
 
-/// Seconds per line in "needs attention".
+/// Seconds per line in the lists that roll.
 const SCROLL: i64 = 2;
+
+/// Empty columns between two columns of text.
+const GAP: u16 = 3;
 
 /// How to draw, as opposed to what.
 #[derive(Clone)]
@@ -117,6 +120,43 @@ fn fit(s: &str, n: usize) -> String {
     out + &" ".repeat(n - w)
 }
 
+/// Break at spaces, or inside a word that is longer than a line. At least one line.
+fn wrap(s: &str, width: usize) -> Vec<String> {
+    let width = width.max(2);
+    let mut out = vec![String::new()];
+    let mut used = 0;
+    for word in s.split(' ').filter(|w| !w.is_empty()) {
+        let len = Span::raw(word).width();
+        if used > 0 && used + 1 + len > width {
+            out.push(String::new());
+            used = 0;
+        } else if used > 0 {
+            if let Some(line) = out.last_mut() {
+                line.push(' ');
+            }
+            used += 1;
+        }
+        for c in word.chars() {
+            let cw = Span::raw(c.to_string()).width();
+            if used + cw > width {
+                out.push(String::new());
+                used = 0;
+            }
+            if let Some(line) = out.last_mut() {
+                line.push(c);
+            }
+            used += cw;
+        }
+    }
+    out
+}
+
+/// Column `i` of `n`, all equally wide.
+fn column(r: Rect, i: usize, n: usize) -> Rect {
+    let width = (r.width + GAP) / n.max(1) as u16;
+    Rect { x: r.x + i as u16 * width, width: width.saturating_sub(GAP), ..r }
+}
+
 fn size(b: u64) -> String {
     let g = b as f64 / 1073741824.0;
     if g >= 1000.0 {
@@ -167,38 +207,52 @@ pub fn draw(f: &mut Frame, s: &State, v: &View) -> usize {
         return 1;
     }
     let (w, h) = (area.width, area.height);
-    let header = if h >= 30 { 3 } else { 1 };
-    let recent = if ui.v.recent && h >= 30 { 3 } else { 0 };
-    let panels = ui.panels(w);
-    // Full panels only where at least 12 lines are left for services; one line of numbers otherwise.
-    let stats =
-        if h >= header + recent + 1 + 12 + panels.height && h >= 30 { panels.height } else { (h >= 8 && !panels.list.is_empty()) as u16 };
-    let rows = Layout::vertical([
-        Constraint::Length(header),
-        Constraint::Length(stats),
-        Constraint::Min(0),
-        Constraint::Length(recent),
-        Constraint::Length(1),
-    ])
-    .split(area);
-    ui.header(f, rows[0]);
-    if stats > 1 {
-        ui.stats(f, rows[1], &panels)
-    } else if stats == 1 {
-        ui.summary(f, rows[1])
+    let tall = h >= 30;
+    // Nothing touches the edge of a TV.
+    let margin = (w >= 80) as u16;
+    let screen = Rect { x: margin, width: w - 2 * margin, ..area };
+    let header = if tall { 3 } else { 1 };
+    ui.header(f, Rect { height: header, ..screen });
+    let mut body = Rect { y: header, height: h - header - 1, ..screen };
+
+    // The right side belongs to what is wrong and what happened.
+    let has_side = w >= 80 && h >= 12 && (v.attention || v.recent);
+    let side = if has_side { (body.width * 27 / 100).clamp(28, 56) } else { 0 };
+    let main = body.width - if has_side { side + GAP } else { 0 };
+
+    // Full panels only when they do not cost a page of services; one line of numbers otherwise.
+    let panels = ui.panels(main);
+    let line = if h >= 8 && !v.panels.is_empty() { 1 + (h >= 20) as u16 } else { 0 };
+    let full = tall
+        && panels.height > 0
+        && body.height >= panels.height + 10
+        && ui.plan(main, body.height - panels.height).pages.len() <= ui.plan(main, body.height - line).pages.len();
+    if !full && line > 0 {
+        ui.summary(f, Rect { height: 1, ..body });
+        body = Rect { y: body.y + line, height: body.height.saturating_sub(line), ..body };
+    }
+    let mut rest = Rect { width: main, ..body };
+    if full {
+        ui.stats(f, rest, &panels);
+        rest = Rect { y: rest.y + panels.height, height: rest.height - panels.height, ..rest };
+    }
+    if has_side {
+        let x = body.x + main;
+        let rule = vec![Line::from(ui.sp(g.border.vertical_left, SURFACE)); body.height as usize];
+        f.render_widget(Paragraph::new(rule), Rect { x: x + GAP / 2, width: 1, ..body });
+        ui.side(f, Rect { x: x + GAP, width: side, ..body });
+    } else {
+        ui.below(f, &mut rest);
     }
     let (page, pages) = if v.info {
-        ui.info(f, rows[2]);
+        ui.info(f, rest);
         (0, 1)
-    } else if w < 40 || rows[2].height < 7 {
-        ui.compact(f, rows[2])
+    } else if w < 40 || rest.height < 7 {
+        ui.compact(f, rest)
     } else {
-        ui.services(f, rows[2])
+        ui.services(f, rest)
     };
-    if recent > 0 {
-        ui.recent(f, rows[3]);
-    }
-    ui.footer(f, rows[4], page, pages);
+    ui.footer(f, Rect { y: h - 1, height: 1, ..area }, page, pages);
     pages
 }
 
@@ -238,21 +292,19 @@ impl Ui<'_> {
         }
     }
 
-    fn block(&self) -> Block<'static> {
-        Block::bordered().border_set(self.g.border).border_style(self.fg(SURFACE)).padding(Padding::horizontal(1))
+    /// A coloured title, and perhaps a word at the right end. No frame: colour and space do that work.
+    fn heading(&self, title: &str, accent: Paint, right: Option<(String, Paint)>, width: u16) -> Line<'static> {
+        let (title, width) = (title.to_lowercase(), width as usize);
+        let right = right.filter(|(t, _)| Span::raw(title.as_str()).width().min(20) + t.chars().count() + 2 <= width);
+        let room = width - right.as_ref().map_or(0, |(t, _)| t.chars().count() + 1);
+        let mut spans = vec![self.sp(fit(&title, room), accent)];
+        spans.extend(right.map(|(t, p)| self.sp(format!(" {t}"), p)));
+        Line::from(spans)
     }
 
-    fn panel(&self, title: &str, accent: Paint, right: Option<(String, Paint)>, width: u16) -> Block<'static> {
-        let right = right.filter(|(t, _)| t.chars().count() + 10 < width as usize);
-        let room = (width as usize).saturating_sub(7 + right.as_ref().map_or(0, |(t, _)| t.chars().count() + 3));
-        let b = self.block().title(Line::from(vec![
-            self.sp(format!(" {} ", self.g.dot), accent),
-            self.sp(format!("{} ", cut(&title.to_lowercase(), room)), accent),
-        ]));
-        match right {
-            Some((t, p)) => b.title(Line::from(self.sp(format!(" {t} "), p)).alignment(Alignment::Right)),
-            None => b,
-        }
+    fn section(&self, f: &mut Frame, r: Rect, heading: Line<'static>, mut lines: Vec<Line<'static>>) {
+        lines.insert(0, heading);
+        f.render_widget(Paragraph::new(lines), r);
     }
 
     /// Label, bar in its own colour (red only when high), value.
@@ -307,10 +359,12 @@ impl Ui<'_> {
         let [up, down, pending, stopped, _] = self.counts();
         let (pill, paint) = self.pill();
         let inner = if r.height >= 3 {
-            let b = self.block().title(self.sp(format!(" {NAME} "), SUBTEXT));
-            let i = b.inner(r);
-            f.render_widget(b, r);
-            i
+            let line = self.g.border.horizontal_top;
+            let name = format!(" {NAME} ");
+            let rest = (r.width as usize).saturating_sub(name.len() + 1);
+            let rule = Line::from(vec![self.sp(line, SURFACE), self.sp(name, SUBTEXT), self.sp(line.repeat(rest), SURFACE)]);
+            f.render_widget(Paragraph::new(rule), Rect { height: 1, ..r });
+            Rect { y: r.y + 1, height: 1, ..r }
         } else {
             r
         };
@@ -355,7 +409,7 @@ impl Ui<'_> {
             f.render_widget(Paragraph::new(mid), Rect { x: inner.x + x, width: mw, ..inner });
             end = x + mw;
         }
-        // Without a border to sit on, the name goes before the date, if there is room to spare.
+        // Without a rule to sit on, the name goes before the date, if there is room to spare.
         let nw = NAME.len() as u16;
         if r.height < 3 && end + nw + rw + 6 <= w {
             f.render_widget(Paragraph::new(self.sp(NAME, SUBTEXT)), Rect { x: inner.x + w - rw - nw - 3, width: nw, ..inner });
@@ -372,53 +426,50 @@ impl Ui<'_> {
                 Panel::Host => true,
                 Panel::Gpu => !self.s.gpus.is_empty() || !matches!(self.s.models, Models::Off),
                 Panel::Storage => !self.s.disks.is_empty() || self.s.host.net.is_some(),
-                Panel::Guests => self.s.guests.is_some(),
+                // One line under "host", or a panel of its own when that one is hidden.
+                Panel::Guests => self.s.guests.is_some() && !self.v.panels.contains(&Panel::Host),
             })
             .collect();
         if list.is_empty() {
             return Panels { list, cols: 1, each: 0, height: 0 };
         }
-        let cols = layout::columns(width).min(list.len());
+        let cols = (((width + GAP) / (26 + GAP)) as usize).clamp(1, list.len());
         let want = |p: &Panel| match p {
-            Panel::Host | Panel::Guests => 4,
+            Panel::Host => 3 + self.s.guests.is_some() as usize,
+            Panel::Guests => 1,
             Panel::Gpu => self.gpu_lines(40).len(),
-            Panel::Storage => self.s.disks.len() + 1,
+            Panel::Storage => self.s.disks.len() + self.s.host.net.is_some() as usize,
         };
-        let each = list.iter().map(want).max().unwrap_or(4).clamp(4, 7) as u16 + 3;
-        // One spare line keeps the panels from looking cramped, as long as it is only one row of them.
+        // The heading, and an empty line below.
+        let each = list.iter().map(want).max().unwrap_or(4).clamp(1, 6) as u16 + 2;
         let rows = list.len().div_ceil(cols) as u16;
-        let each = if rows > 1 { each - 1 } else { each };
         Panels { list, cols, each, height: each * rows }
     }
 
     fn stats(&self, f: &mut Frame, r: Rect, p: &Panels) {
-        for (i, chunk) in p.list.chunks(p.cols).enumerate() {
-            let y = r.y + i as u16 * p.each;
-            let row = Rect { y, height: p.each, ..r };
-            let cells = Layout::horizontal(vec![Constraint::Ratio(1, chunk.len() as u32); chunk.len()]).split(row);
-            for (panel, cell) in chunk.iter().zip(cells.iter()) {
-                self.stat(f, *cell, *panel);
-            }
+        for (i, panel) in p.list.iter().enumerate() {
+            let cell = column(r, i % p.cols, p.cols);
+            self.stat(f, Rect { y: r.y + (i / p.cols) as u16 * p.each, height: p.each - 1, ..cell }, *panel);
         }
     }
 
     fn stat(&self, f: &mut Frame, r: Rect, p: Panel) {
-        let w = r.width.saturating_sub(4);
-        let room = r.height.saturating_sub(2) as usize;
-        let (b, lines) = match p {
-            Panel::Host => self.host(r.width, w),
+        let w = r.width;
+        let room = r.height.saturating_sub(1) as usize;
+        let (heading, lines) = match p {
+            Panel::Host => (self.heading("host", MAUVE, Some((self.uptime(), SUBTEXT)), w), self.host(w)),
             Panel::Gpu => {
                 let right = match &self.s.gpus[..] {
                     [] => None,
                     [g] => Some((g.name.clone(), SUBTEXT)),
                     many => Some((format!("{} cards", many.len()), SUBTEXT)),
                 };
-                (self.panel("gpu", GREEN, right, r.width), self.gpu_lines(w))
+                (self.heading("gpu", GREEN, right, w), self.gpu_lines(w))
             }
-            Panel::Storage => self.storage(r.width, w, room),
-            Panel::Guests => self.guests(r.width, room),
+            Panel::Storage => (self.heading("storage", PEACH, None, w), self.storage(w, room)),
+            Panel::Guests => (self.heading("guests", SKY, None, w), self.guests(w).into_iter().collect()),
         };
-        f.render_widget(Paragraph::new(self.capped(lines, room)).block(b), r);
+        self.section(f, r, heading, self.capped(lines, room));
     }
 
     /// Never drop lines in silence.
@@ -444,17 +495,34 @@ impl Ui<'_> {
         (format!("{t:.0}{}", self.g.degree), if t >= hot { RED } else { PEACH })
     }
 
-    fn host(&self, width: u16, w: u16) -> (Block<'static>, Vec<Line<'static>>) {
+    fn host(&self, w: u16) -> Vec<Line<'static>> {
         let h = &self.s.host;
+        let load = if w < 32 { format!("{:.2}", h.load[0]) } else { format!("{:.2}  {:.2}  {:.2}", h.load[0], h.load[1], h.load[2]) };
+        let mut load = self.kv("load", load, TEXT);
+        if let Some((t, p)) = h.cpu_temp.map(|t| self.temp(t, 80.0)) {
+            load.push_span(self.sp(format!("   {t}"), p));
+        }
         let mut lines = vec![
             self.gauge("cpu", h.cpu_pct / 100.0, w, format!("{:>3.0}%", h.cpu_pct), BLUE, 0.9),
             self.gauge("ram", share(h.mem_used, h.mem_total), w, format!("{}/{}", size(h.mem_used), size(h.mem_total)), MAUVE, 0.9),
-            self.kv("load", format!("{:.2}  {:.2}  {:.2}", h.load[0], h.load[1], h.load[2]), TEXT),
+            load,
         ];
-        if let Some((t, p)) = h.cpu_temp.map(|t| self.temp(t, 80.0)) {
-            lines.push(self.kv("temp", t, p));
+        lines.extend(self.guests(w).filter(|_| self.v.panels.contains(&Panel::Guests)));
+        lines
+    }
+
+    /// All guests in one line, with the names of those that are off if they fit.
+    fn guests(&self, w: u16) -> Option<Line<'static>> {
+        let list = self.s.guests.as_deref()?;
+        let off: Vec<&str> = list.iter().filter(|g| !g.running).map(|g| g.name.as_deref().unwrap_or(&g.id)).collect();
+        let count = format!("{}/{}", list.len() - off.len(), list.len());
+        let mut line = self.kv("guest", if off.is_empty() { format!("{count} running") } else { count.clone() }, TEXT);
+        if !off.is_empty() {
+            let names = format!("   {} off", off.join(", "));
+            let fits = 6 + count.len() + Span::raw(names.as_str()).width() <= w as usize;
+            line.push_span(self.sp(if fits { names } else { format!("   {} off", off.len()) }, YELLOW));
         }
-        (self.panel("host", MAUVE, Some((self.uptime(), SUBTEXT)), width), lines)
+        Some(line)
     }
 
     fn gpu_lines(&self, w: u16) -> Vec<Line<'static>> {
@@ -489,15 +557,15 @@ impl Ui<'_> {
         lines
     }
 
-    fn storage(&self, width: u16, w: u16, room: usize) -> (Block<'static>, Vec<Line<'static>>) {
-        let title = if self.s.host.net.is_some() { format!("storage {} network", self.g.mid) } else { "storage".into() };
+    fn storage(&self, w: u16, room: usize) -> Vec<Line<'static>> {
         let disks = self
             .s
             .disks
             .iter()
             .map(|d| {
                 let frac = share(d.used, d.size);
-                self.gauge(&d.label, frac, w, format!("{:>3.0}% of {}", 100.0 * frac, size(d.size)), PEACH, 0.9)
+                let value = if w < 30 { format!("{:>3.0}%", 100.0 * frac) } else { format!("{:>3.0}% of {}", 100.0 * frac, size(d.size)) };
+                self.gauge(&d.label, frac, w, value, PEACH, 0.9)
             })
             .collect();
         let rate = if w < 36 { short_rate } else { rate };
@@ -513,25 +581,7 @@ impl Ui<'_> {
         // The network line stays when there are many disks.
         let mut lines = self.capped(disks, room.saturating_sub(net.is_some() as usize));
         lines.extend(net);
-        (self.panel(&title, PEACH, None, width), lines)
-    }
-
-    fn guests(&self, width: u16, room: usize) -> (Block<'static>, Vec<Line<'static>>) {
-        let list = self.s.guests.as_deref().unwrap_or_default();
-        let running = list.iter().filter(|g| g.running).count();
-        let vms = list.iter().filter(|g| g.vm).count();
-        let right = (format!("{running}/{} running", list.len()), if running < list.len() { YELLOW } else { SUBTEXT });
-        let mut lines = vec![self.kv("kind", format!("{} containers {} {vms} vm", list.len() - vms, self.g.mid), TEXT)];
-        let off: Vec<_> = list
-            .iter()
-            .filter(|g| !g.running)
-            .map(|g| self.kv("off", format!("{} {}", g.id, g.name.as_deref().unwrap_or("")), YELLOW))
-            .collect();
-        if off.is_empty() {
-            lines.push(self.kv("state", "all running", GREEN));
-        }
-        lines.extend(self.capped(off, room.saturating_sub(1)));
-        (self.panel("guests", SKY, Some(right), width), lines)
+        lines
     }
 
     /// The stat panels in one line, as many as fit.
@@ -572,6 +622,11 @@ impl Ui<'_> {
         f.render_widget(Paragraph::new(Line::from(spans)), r);
     }
 
+    fn plan(&self, width: u16, height: u16) -> Plan {
+        let sizes: Vec<Size> = self.s.groups.iter().map(|g| Size { services: g.services.len(), compact: g.compact }).collect();
+        layout::plan(&sizes, layout::columns(width), height)
+    }
+
     fn services(&self, f: &mut Frame, r: Rect) -> (usize, usize) {
         if self.s.groups.is_empty() {
             let text = if self.s.services_at.is_none() {
@@ -579,48 +634,31 @@ impl Ui<'_> {
             } else {
                 "no services found; press i to see what could not be read"
             };
-            f.render_widget(Paragraph::new(self.sp(text, SUBTEXT)).block(self.panel("services", BLUE, None, r.width)), r);
+            self.section(f, r, self.heading("services", BLUE, None, r.width), vec![Line::from(self.sp(text, SUBTEXT))]);
             return (0, 1);
         }
-        let sizes: Vec<usize> = self.s.groups.iter().map(|g| g.services.len()).collect();
-        let items = self.attention();
-        // On a narrow screen an all-quiet box is a waste of lines.
-        let show = self.v.attention && (layout::columns(r.width) > 1 || !items.is_empty());
-        let plan = layout::plan(&sizes, show.then_some(items.len()), r.width, r.height);
+        let plan = self.plan(r.width, r.height);
         let page = self.v.page % plan.pages.len();
-        let mut y = r.y;
-        for Row { height, cells } in &plan.pages[page] {
-            let row = Rect { y, height: *height, ..r };
-            y += height;
-            let areas = Layout::horizontal(vec![Constraint::Ratio(1, cells.len() as u32); cells.len()]).split(row);
-            for (cell, area) in cells.iter().zip(areas.iter()) {
-                match cell {
-                    Cell::Attention => self.draw_attention(f, *area, &items),
-                    Cell::Group { group, from, to, part, parts } => {
-                        let title = if *parts > 1 {
-                            format!("{} {part}/{parts}", self.s.groups[*group].name)
-                        } else {
-                            self.s.groups[*group].name.clone()
-                        };
-                        self.group(f, *area, &self.s.groups[*group], &title, *from..*to, plan.density);
-                    }
-                }
+        for (i, cells) in plan.pages[page].iter().enumerate() {
+            let area = column(r, i, layout::columns(r.width));
+            let mut y = r.y;
+            for c in cells {
+                self.group(f, Rect { y, height: c.height(), ..area }, c);
+                y += c.height() + 1;
             }
         }
         (page, plan.pages.len())
     }
 
-    fn group(&self, f: &mut Frame, r: Rect, g: &Group, title: &str, range: std::ops::Range<usize>, density: u16) {
+    fn group(&self, f: &mut Frame, r: Rect, c: &layout::Cell) {
+        let g = &self.s.groups[c.group];
+        let title = if c.parts > 1 { format!("{} {}/{}", g.name, c.part, c.parts) } else { g.name.clone() };
         let down = g.services.iter().filter(|s| s.status == Status::Down).count();
-        let right = if down > 0 { (format!("{down} down"), RED) } else { (g.services.len().to_string(), SUBTEXT) };
-        let w = r.width.saturating_sub(4) as usize;
-        let lines: Vec<Line> = {
-            // In one-line mode names get the room they need; the history takes what is left.
-            let shown = &g.services[range];
-            let longest = shown.iter().map(|s| Span::raw(s.name.as_str()).width()).max().unwrap_or(0).max(14);
-            shown.iter().flat_map(|s| self.service(s, w, density, longest)).collect()
-        };
-        f.render_widget(Paragraph::new(lines).block(self.panel(title, g.accent, Some(right), r.width)), r);
+        // In one-line mode names get the room they need; the history takes what is left.
+        let shown = &g.services[c.from..c.to];
+        let longest = shown.iter().map(|s| Span::raw(s.name.as_str()).width()).max().unwrap_or(0).max(14);
+        let lines = shown.iter().flat_map(|s| self.service(s, r.width as usize, c.density, longest)).collect();
+        self.section(f, r, self.heading(&title, g.accent, (down > 0).then(|| (format!("{down} down"), RED)), r.width), lines);
     }
 
     fn strip(&self, s: &Service, n: usize) -> Vec<Span<'static>> {
@@ -712,12 +750,53 @@ impl Ui<'_> {
         items.into_iter().map(|(rank, _, name, when)| (rank < 2, name, when)).collect()
     }
 
-    /// The items move up one line at a time and come round again, so each one gets its turn in any height.
+    /// Move the lines up one at a time and let them come round again, after an empty line.
+    fn roll(&self, mut lines: Vec<Line<'static>>) -> Vec<Line<'static>> {
+        lines.push(Line::raw(""));
+        let by = self.v.now.timestamp().div_euclid(SCROLL).rem_euclid(lines.len() as i64) as usize;
+        lines.rotate_left(by);
+        lines
+    }
+
+    /// The right side: what is wrong above, what happened below.
+    fn side(&self, f: &mut Frame, r: Rect) {
+        let mut low = r;
+        if self.v.attention {
+            let items = self.attention();
+            // Between a quarter and half of the side, so "recent" does not jump about with every alert.
+            let own = if self.v.recent { (items.len() as u16 + 1).clamp((r.height / 4).max(3), r.height / 2) } else { r.height };
+            self.draw_attention(f, Rect { height: own, ..r }, &items);
+            low = Rect { y: r.y + own + 1, height: r.height.saturating_sub(own + 1), ..r };
+        }
+        if self.v.recent {
+            self.recent(f, low);
+        }
+    }
+
+    /// On a narrow screen the same two go under the services, if there is something to say and room for it.
+    fn below(&self, f: &mut Frame, rest: &mut Rect) {
+        let items = self.attention();
+        let mut take = |lines: usize, keep: u16| {
+            let own = lines.min(3) as u16 + 1;
+            (lines > 0 && rest.height > keep + own).then(|| {
+                rest.height -= own + 1;
+                Rect { y: rest.y + rest.height + 1, height: own, ..*rest }
+            })
+        };
+        let recent = if self.v.recent { take(self.s.events.len(), 14) } else { None };
+        let attention = if self.v.attention { take(items.len(), 7) } else { None };
+        if let Some(r) = recent {
+            self.recent(f, r);
+        }
+        if let Some(r) = attention {
+            self.draw_attention(f, r, &items);
+        }
+    }
+
+    /// One alert stands still. Two or more roll, so each gets its turn in any height.
     fn draw_attention(&self, f: &mut Frame, r: Rect, items: &[(bool, String, String)]) {
         let bad = items.iter().filter(|i| i.0).count();
-        let right = (bad > 0).then(|| (format!("{bad} now"), RED));
-        let b = self.panel("needs attention", if bad > 0 { RED } else { YELLOW }, right, r.width);
-        let w = b.inner(r).width as usize;
+        let w = r.width as usize;
         let mut lines: Vec<Line> = items
             .iter()
             .map(|(bad, name, when)| {
@@ -726,49 +805,39 @@ impl Ui<'_> {
             })
             .collect();
         if lines.is_empty() {
-            lines = vec![Line::from(self.sp("all quiet", GREEN)), Line::from(self.sp("nothing failed in recent checks", SUBTEXT))];
-        } else {
-            // At least one empty line shows where the list starts again.
-            let round = (lines.len() + 1).max(b.inner(r).height as usize);
-            lines.resize(round, Line::raw(""));
-            lines.rotate_left(self.v.now.timestamp().div_euclid(SCROLL).rem_euclid(round as i64) as usize);
+            lines = vec![Line::from(self.sp("all quiet", GREEN))];
         }
-        f.render_widget(Paragraph::new(lines).block(b), r);
+        let lines = if bad > 1 { self.roll(lines) } else { self.capped(lines, r.height.saturating_sub(1) as usize) };
+        let right = (bad > 0).then(|| (format!("{bad} now"), RED));
+        self.section(f, r, self.heading("needs attention", if bad > 0 { RED } else { YELLOW }, right, r.width), lines);
     }
 
-    /// One line of activity: as many events as fit, turning to the next few every 6 s.
+    /// Everything that happened, newest first. It rolls when it does not all fit.
     fn recent(&self, f: &mut Frame, r: Rect) {
         let n = self.s.events.len();
-        let b = self.panel("recent", LAVENDER, (n > 0).then(|| (format!("{n} events"), SUBTEXT)), r.width);
-        let w = b.inner(r).width as usize;
-        if n == 0 {
-            f.render_widget(Paragraph::new(self.sp("nothing yet", SUBTEXT)).block(b), r);
-            return;
-        }
-        let mut pages: Vec<Vec<Span>> = vec![Vec::new()];
-        let mut used = 0;
+        let mut lines: Vec<Line> = Vec::new();
         for e in &self.s.events {
             let when = e.when.with_timezone(self.v.now.offset());
-            let stamp = if when.date_naive() == self.v.now.date_naive() { when.format("%H:%M") } else { when.format("%d %b") }.to_string();
+            let stamp = if when.date_naive() == self.v.now.date_naive() { when.format("%H:%M ") } else { when.format("%d %b") }.to_string();
             let paint = match (e.source, e.ok) {
                 (_, false) => RED,
                 (Source::Git, _) => MAUVE,
                 _ => TEAL,
             };
-            let spans = vec![self.dot(paint), self.sp(format!("{stamp} "), SUBTEXT), self.sp(cut(&e.text, 64), TEXT), Span::raw("    ")];
-            let len = spans.iter().map(Span::width).sum::<usize>();
-            // The gap after the last event may fall off the edge.
-            if used + len > w + 4 && used > 0 {
-                pages.push(Vec::new());
-                used = 0;
-            }
-            used += len;
-            if let Some(p) = pages.last_mut() {
-                p.extend(spans);
+            for (i, text) in wrap(&e.text, (r.width as usize).saturating_sub(9)).into_iter().enumerate() {
+                let mut spans =
+                    if i == 0 { vec![self.dot(paint), self.sp(format!("{stamp} "), SUBTEXT)] } else { vec![Span::raw(" ".repeat(9))] };
+                spans.push(self.sp(text, TEXT));
+                lines.push(Line::from(spans));
             }
         }
-        let page = (self.v.now.timestamp() / 6).rem_euclid(pages.len() as i64) as usize;
-        f.render_widget(Paragraph::new(Line::from(pages.swap_remove(page))).block(b), r);
+        if n == 0 {
+            lines.push(Line::from(self.sp("nothing yet", SUBTEXT)));
+        }
+        if lines.len() >= r.height as usize {
+            lines = self.roll(lines);
+        }
+        self.section(f, r, self.heading("recent", LAVENDER, (n > 0).then(|| (n.to_string(), SUBTEXT)), r.width), lines);
     }
 
     fn info(&self, f: &mut Frame, r: Rect) {
@@ -781,8 +850,8 @@ impl Ui<'_> {
             lines.push(Line::raw(""));
         }
         lines.push(Line::from(self.sp("Run `lanterm discover --dry-run` for the full list. Press i to go back.", SUBTEXT)));
-        let b = self.panel("what Lanterm cannot see", YELLOW, None, r.width);
-        f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }).block(b), r);
+        lines.insert(0, self.heading("what Lanterm cannot see", YELLOW, None, r.width));
+        f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), r);
     }
 
     fn footer(&self, f: &mut Frame, r: Rect, page: usize, pages: usize) {

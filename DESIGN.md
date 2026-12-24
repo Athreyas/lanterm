@@ -88,12 +88,21 @@ with its line number, so a typo does not pass in silence.
 
 ## Any display
 
-Services are laid out as cells in a grid. The layout tries three lines per service, then two, then one,
-splits groups that are too tall across cells, and picks the roomiest version that fits, with whole
-groups before split ones. If none fits, it
-makes pages that turn by themselves (or with the arrow keys). On a small terminal the stat panels
-shrink to one line. Nothing is dropped without a page number or a "+N" that says so, except under "needs
-attention": it scrolls one line every 2 seconds and comes round again, so every item gets its turn.
+There are no boxes. Colour, headings and empty space separate things, and one thin line sets off the right
+side. That side belongs to "needs attention" (above) and "recent" (below). It is there from 80 columns;
+on a narrower screen both go under the services when there is room.
+
+Groups of services flow down the columns on the left, like text in a newspaper. The layout tries three
+lines per service, then two, then one, splits a group across columns only if it must, and picks the
+roomiest version that fits. Then it evens out the columns. If none fits, it makes pages that turn by
+themselves (or with the arrow keys). Groups about storage and backups always get one line per service,
+unless `compact = false`. Guests are one line under "host". On a small terminal, or when they would cost
+a page of services, the stat panels shrink to one line.
+
+Nothing is dropped without a page number or a "+N" that says so. The lists on the right roll instead, one
+line every 2 seconds, and come round again after an empty line. "Needs attention" rolls only when two or
+more things are wrong now, so a single alert stands still. "Recent" keeps the last 50 events and rolls
+only when they do not all fit.
 
 Colours adapt: the Linux console gets its 16 slots repainted, and other terminals get true colour, 256
 or 16 colours, without changes to their own palette.

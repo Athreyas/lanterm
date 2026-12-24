@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-const EVENTS_KEPT: usize = 20;
+const EVENTS_KEPT: usize = 50;
 const SAVE_EVERY: Duration = Duration::from_secs(300);
 
 #[derive(Clone)]

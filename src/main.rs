@@ -43,12 +43,19 @@ Lanterm: shows what runs on this host
 Options
   --config FILE                   use this file, not ~/.config/lanterm or /etc/lanterm
   --demo                          made-up data; reads nothing on this host
-  --services N                    with --demo: how many services
+  --services N  --alerts N  --recent N
+                                  with --demo: how many of each
   --page N                        with --snapshot: which page
   --snapshot WxH                  print one frame and exit
   --format text|svg               with --snapshot
   -V, --version    -h, --help
 ";
+
+fn demo_state(a: &Args, now: DateTime<Utc>) -> State {
+    let mut s = demo::state(now, a.services);
+    demo::tune(&mut s, now, a.alerts, a.recent);
+    s
+}
 
 #[derive(Default)]
 struct Args {
@@ -57,6 +64,8 @@ struct Args {
     demo: bool,
     dry_run: bool,
     services: Option<usize>,
+    alerts: Option<usize>,
+    recent: Option<usize>,
     page: usize,
     snapshot: Option<(u16, u16)>,
     svg: bool,
@@ -70,7 +79,14 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
             "--config" => a.config = Some(value("a file")?.into()),
             "--demo" => a.demo = true,
             "--dry-run" => a.dry_run = true,
-            "--services" => a.services = Some(value("a number")?.parse().ok().filter(|n| *n <= 5000).ok_or("--services: use 0 to 5000")?),
+            "--services" | "--alerts" | "--recent" => {
+                let n = value("a number")?.parse().ok().filter(|n| *n <= 5000).ok_or(format!("{arg}: use 0 to 5000"))?;
+                *match arg.as_str() {
+                    "--services" => &mut a.services,
+                    "--alerts" => &mut a.alerts,
+                    _ => &mut a.recent,
+                } = Some(n);
+            }
             "--page" => a.page = value("a number")?.parse::<usize>().ok().filter(|n| *n > 0).ok_or("--page starts at 1")? - 1,
             "--format" => {
                 a.svg = match value("text or svg")?.as_str() {
@@ -214,7 +230,7 @@ fn discover_command(a: &Args) -> Result<(), String> {
 fn snapshot(config: &Config, a: &Args, (w, h): (u16, u16)) {
     let (state, now) = if a.demo {
         let at = DateTime::from_timestamp(demo::SNAPSHOT_AT, 0).unwrap_or_default();
-        (demo::state(at, a.services), at.fixed_offset())
+        (demo_state(a, at), at.fixed_offset())
     } else {
         (collect::once(config), Local::now().fixed_offset())
     };
@@ -276,7 +292,7 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
         let now = Local::now().fixed_offset();
         if drawn != Some(now.timestamp()) {
             view.now = now;
-            let state = if a.demo { demo::state(Utc::now(), a.services) } else { shared.lock().clone() };
+            let state = if a.demo { demo_state(a, Utc::now()) } else { shared.lock().clone() };
             term.draw(|f| pages = ui::draw(f, &state, &view))?;
             view.page %= pages;
             drawn = Some(now.timestamp());

@@ -1,38 +1,41 @@
 //! Fitting any number of services on any screen.
 //!
-//! Groups are cells in a grid. Three densities are tried (name, history and a gap; name and history;
-//! one line). Whole groups are preferred; groups that are too tall are split across cells. The roomiest
-//! plan that fits on one page wins; if none does, the plan with the fewest pages.
+//! Groups flow down the columns, like text in a newspaper. Three densities are tried (name, history
+//! and a gap; name and history; one line). Whole groups are preferred. The roomiest plan that fits on
+//! one page wins, with its columns evened out; if none does, the plan with the fewest pages.
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Cell {
-    /// Services `from..to` of a group; `part` of `parts` when it is split.
-    Group {
-        group: usize,
-        from: usize,
-        to: usize,
-        part: usize,
-        parts: usize,
-    },
-    Attention,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Size {
+    pub services: usize,
+    /// Always one line per service.
+    pub compact: bool,
 }
 
+/// Services `from..to` of a group; `part` of `parts` when it is split.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Row {
-    pub height: u16,
-    pub cells: Vec<Cell>,
+pub struct Cell {
+    pub group: usize,
+    pub from: usize,
+    pub to: usize,
+    pub part: usize,
+    pub parts: usize,
+    /// Lines per service: 3, 2 or 1.
+    pub density: u16,
 }
+
+impl Cell {
+    /// With the heading.
+    pub fn height(&self) -> u16 {
+        1 + lines(self.to - self.from, self.density)
+    }
+}
+
+pub type Column = Vec<Cell>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Plan {
-    /// Lines per service: 3, 2 or 1.
-    pub density: u16,
-    pub pages: Vec<Vec<Row>>,
+    pub pages: Vec<Vec<Column>>,
 }
-
-/// Fewest lines a cell can use: borders and one line.
-pub const MIN_HEIGHT: u16 = 3;
-const ATTENTION_MIN: u16 = 4;
 
 pub fn columns(width: u16) -> usize {
     ((width / 38).max((width / 30).min(4)) as usize).max(1)
@@ -43,167 +46,118 @@ fn lines(services: usize, density: u16) -> u16 {
     (services as u16).saturating_mul(density).saturating_sub((density == 3) as u16)
 }
 
-/// `sizes`: services per group. `attention`: lines the attention cell would like, or None to leave it out.
-pub fn plan(sizes: &[usize], attention: Option<usize>, width: u16, height: u16) -> Plan {
-    let cols = columns(width);
-    // On a very short screen the services come first.
-    let attention = attention.filter(|_| height >= 9);
-    // In one column the attention cell always has a row of its own.
-    let room = height - attention.filter(|_| cols == 1).map_or(0, |a| attention_height(a, true));
+pub fn plan(sizes: &[Size], cols: usize, height: u16) -> Plan {
     let mut best: Option<Plan> = None;
-    // Whole groups with their history first; then split groups; one line per service last.
-    let whole = [(3, 1), (2, 1)];
-    let split = [3, 2, 1].into_iter().flat_map(|d| (1..=6u16).map(move |rows| (d, rows)));
-    for (i, (density, rows)) in whole.into_iter().chain(split).enumerate() {
-        let cap = (room / rows).max(MIN_HEIGHT) - 2;
-        let per_cell = if density == 3 { (cap + 1) / 3 } else { cap / density } as usize;
-        if per_cell == 0 || (i < whole.len() && sizes.iter().any(|n| *n > per_cell)) {
-            continue;
+    for (density, split) in [(3, false), (2, false), (2, true), (1, false), (1, true)] {
+        let Some(mut all) = flow(sizes, density, split, height) else { continue };
+        if all.len() <= cols {
+            if !split {
+                // The lowest height that still fits makes the columns about even.
+                all = (2..height).find_map(|h| flow(sizes, density, split, h).filter(|c| c.len() <= cols)).unwrap_or(all);
+            }
+            return Plan { pages: vec![all] };
         }
-        let pages = pack(sizes, per_cell, density, attention, cols, height);
-        if pages.len() <= 1 {
-            return Plan { density, pages };
-        }
+        let pages: Vec<_> = all.chunks(cols).map(<[Column]>::to_vec).collect();
         if best.as_ref().is_none_or(|b| pages.len() < b.pages.len()) {
-            best = Some(Plan { density, pages });
+            best = Some(Plan { pages });
         }
     }
-    best.unwrap_or(Plan { density: 1, pages: vec![vec![]] })
+    best.unwrap_or(Plan { pages: vec![vec![]] })
 }
 
-fn pack(sizes: &[usize], per_cell: usize, density: u16, attention: Option<usize>, cols: usize, height: u16) -> Vec<Vec<Row>> {
-    let mut cells = Vec::new();
-    for (group, n) in sizes.iter().enumerate() {
-        let parts = n.div_ceil(per_cell);
-        // Even parts look better than one full cell and a stub.
-        let (each, extra) = (n / parts.max(1), n % parts.max(1));
+/// As many columns as it takes, none higher than `height`. None if that cannot be done.
+fn flow(sizes: &[Size], density: u16, split: bool, height: u16) -> Option<Vec<Column>> {
+    let mut done: Vec<Column> = Vec::new();
+    let mut column: Column = Vec::new();
+    let mut used = 0;
+    for (group, size) in sizes.iter().enumerate() {
+        let density = if size.compact { 1 } else { density };
         let mut from = 0;
-        for part in 0..parts {
-            let to = from + each + (part < extra) as usize;
-            cells.push(Cell::Group { group, from, to, part: part + 1, parts });
-            from = to;
+        while from < size.services {
+            let left = size.services - from;
+            // A blank line between groups, and the heading.
+            let free = height.saturating_sub(used + (used > 0) as u16 + 1);
+            let fits = (1..=left).take_while(|n| lines(*n, density) <= free).last().unwrap_or(0);
+            // A lone service under a heading is a poor start for a group that goes on elsewhere.
+            if fits == left || (split && (fits > 1 || (fits == 1 && used == 0))) {
+                let cell = Cell { group, from, to: from + fits, part: 1, parts: 1, density };
+                used += (used > 0) as u16 + cell.height();
+                from = cell.to;
+                column.push(cell);
+            } else if used == 0 {
+                return None;
+            } else {
+                done.push(std::mem::take(&mut column));
+                used = 0;
+            }
         }
     }
-    let mut pages = Vec::new();
-    let mut page: Vec<Cell> = Vec::new();
-    for c in cells {
-        page.push(c);
-        if page.len() > 1 && need(&grid(&page, density, attention, cols)) > height {
-            let last = page.pop();
-            pages.push(grid(&page, density, attention, cols));
-            page = last.into_iter().collect();
-        }
+    done.push(column);
+    let mut parts = vec![0; sizes.len()];
+    for c in done.iter_mut().flatten() {
+        parts[c.group] += 1;
+        c.part = parts[c.group];
     }
-    if !page.is_empty() || pages.is_empty() {
-        pages.push(grid(&page, density, attention, cols));
+    for c in done.iter_mut().flatten() {
+        c.parts = parts[c.group];
     }
-    for p in &mut pages {
-        stretch(p, height);
-    }
-    pages
-}
-
-/// Beside groups it takes the row's height, so it asks for the minimum there.
-fn attention_height(wanted: usize, own_row: bool) -> u16 {
-    if own_row {
-        (wanted.min(3) as u16 + 2).max(ATTENTION_MIN)
-    } else {
-        ATTENTION_MIN
-    }
-}
-
-fn need(rows: &[Row]) -> u16 {
-    rows.iter().map(|r| r.height).sum()
-}
-
-fn grid(cells: &[Cell], density: u16, attention: Option<usize>, cols: usize) -> Vec<Row> {
-    let mut all = cells.to_vec();
-    if attention.is_some() {
-        all.push(Cell::Attention);
-    }
-    all.chunks(cols)
-        .map(|c| Row {
-            height: c
-                .iter()
-                .map(|c| match c {
-                    Cell::Group { from, to, .. } => lines(to - from, density) + 2,
-                    Cell::Attention => attention_height(attention.unwrap_or(0), cols == 1),
-                })
-                .max()
-                .unwrap_or(MIN_HEIGHT),
-            cells: c.to_vec(),
-        })
-        .collect()
-}
-
-/// Share spare lines between the rows; shrink the last row when even one cell is too tall.
-fn stretch(rows: &mut [Row], height: u16) {
-    let used = need(rows);
-    if rows.is_empty() {
-        return;
-    }
-    if used > height {
-        let mut over = used - height;
-        for r in rows.iter_mut().rev() {
-            let cut = over.min(r.height);
-            r.height -= cut;
-            over -= cut;
-        }
-        return;
-    }
-    let (n, spare) = (rows.len() as u16, height - used);
-    for (i, r) in rows.iter_mut().enumerate() {
-        r.height += spare / n + ((i as u16) < spare % n) as u16;
-    }
+    Some(done)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn covered(p: &Plan, sizes: &[usize]) {
-        let mut seen: Vec<usize> = vec![0; sizes.len()];
-        for c in p.pages.iter().flatten().flat_map(|r| &r.cells) {
-            if let Cell::Group { group, from, to, .. } = c {
-                assert_eq!(seen[*group], *from, "in order, nothing skipped");
-                seen[*group] = *to;
-            }
-        }
-        assert_eq!(seen, sizes);
+    fn sizes(n: &[usize]) -> Vec<Size> {
+        n.iter().map(|n| Size { services: *n, compact: false }).collect()
+    }
+
+    fn need(c: &Column) -> u16 {
+        c.iter().map(Cell::height).sum::<u16>() + (c.len() as u16).saturating_sub(1)
     }
 
     #[test]
-    fn the_usual_screen_is_four_by_two() {
-        let p = plan(&[3, 4, 5, 3, 3, 3, 3], Some(4), 160, 31);
-        assert_eq!((p.density, p.pages.len(), p.pages[0].len()), (3, 1, 2));
-        assert_eq!(p.pages[0][1].cells.last(), Some(&Cell::Attention));
+    fn the_usual_screen_has_room_and_even_columns() {
+        let mut s = sizes(&[3, 4, 5, 3, 3, 3, 3]);
+        s[3].compact = true;
+        let p = plan(&s, 3, 35);
+        assert_eq!((p.pages.len(), p.pages[0].len()), (1, 3));
+        for c in p.pages[0].iter().flatten() {
+            assert_eq!((c.parts, c.density), (1, if c.group == 3 { 1 } else { 3 }));
+        }
+        let heights: Vec<u16> = p.pages[0].iter().map(need).collect();
+        assert!(heights.iter().max().unwrap() - heights.iter().min().unwrap() < 12, "{heights:?}");
     }
 
     #[test]
     fn whole_groups_before_gaps() {
-        let p = plan(&[3, 3, 5, 4, 3, 5, 6], Some(1), 160, 31);
-        assert_eq!((p.density, p.pages.len(), p.pages[0].len()), (2, 1, 2));
+        let p = plan(&sizes(&[5, 5, 5, 5, 5, 5]), 3, 30);
+        assert_eq!(p.pages.len(), 1);
+        assert!(p.pages[0].iter().flatten().all(|c| c.parts == 1 && c.density == 2));
     }
 
     #[test]
     fn every_service_is_placed_and_every_page_fits() {
         let sets: [&[usize]; 7] = [&[], &[1], &[3, 4, 5, 3, 3, 3, 3], &[200], &[1; 60], &[40, 1, 1, 17], &[7, 90, 2, 2, 33]];
-        for sizes in sets {
-            for w in [30, 60, 80, 120, 160, 240, 400] {
-                for h in [3, 5, 9, 14, 21, 31, 60, 110] {
-                    for a in [None, Some(0), Some(6)] {
-                        let p = plan(sizes, a, w, h);
-                        covered(&p, sizes);
+        for set in sets {
+            for cols in 1..8 {
+                for h in [2, 3, 5, 9, 14, 21, 31, 60, 110] {
+                    for compact in [false, true] {
+                        let mut s = sizes(set);
+                        s.iter_mut().step_by(2).for_each(|s| s.compact = compact);
+                        let p = plan(&s, cols, h);
+                        let mut seen = vec![0; set.len()];
                         for page in &p.pages {
-                            assert!(need(page) <= h, "{sizes:?} {w}x{h}");
-                            for r in page.iter().filter(|r| r.cells.iter().any(|c| matches!(c, Cell::Group { .. }))) {
-                                for c in &r.cells {
-                                    if let Cell::Group { from, to, .. } = c {
-                                        assert!(lines(to - from, p.density) + 2 <= r.height, "{sizes:?} {w}x{h}: cut off");
-                                    }
+                            assert!(page.len() <= cols);
+                            for column in page {
+                                assert!(need(column) <= h, "{set:?} {cols} columns, {h} high");
+                                for c in column {
+                                    assert_eq!(seen[c.group], c.from, "in order, nothing skipped");
+                                    seen[c.group] = c.to;
                                 }
                             }
                         }
+                        assert_eq!(seen, set);
                     }
                 }
             }
@@ -212,9 +166,9 @@ mod tests {
 
     #[test]
     fn bigger_screens_do_not_need_more_pages() {
-        let sizes = [20, 30, 8, 14];
-        let pages = |w, h| plan(&sizes, Some(3), w, h).pages.len();
-        assert!(pages(80, 20) >= pages(160, 31) && pages(160, 31) >= pages(320, 80));
-        assert_eq!(pages(320, 80), 1);
+        let s = sizes(&[20, 30, 8, 14]);
+        let pages = |cols, h| plan(&s, cols, h).pages.len();
+        assert!(pages(2, 20) >= pages(4, 31) && pages(4, 31) >= pages(8, 80));
+        assert_eq!(pages(8, 80), 1);
     }
 }

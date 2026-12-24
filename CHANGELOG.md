@@ -14,7 +14,12 @@ Version 0.2.0, the first one under the name Lanterm.
   labels of 0.1.0. To keep your settings, copy your old config folder to `~/.config/lanterm` or
   `/etc/lanterm`, and your old history folder to `~/.local/state/lanterm`. Then correct `token_file` if
   you have a `[tv]` table.
-- "Needs attention" scrolls through its items all the time, so none is hidden behind a "+N more".
+- A lighter screen without boxes. The right side is for "needs attention" and, below it, "recent".
+- "Recent" is a list instead of a line at the bottom. It keeps 50 events and rolls through all of them when
+  they do not fit.
+- "Needs attention" stands still with one alert and rolls when there are several.
+- Services flow down columns. Groups about storage and backups take one line per service; `compact` under
+  `[[group]]` changes that for any group. Guests are one line under "host".
 - The bottom right corner says "TV connected to" or "Monitor connected to" and the host's own name. The
   TV input that is on now is brighter among the keys.
 
@@ -22,6 +27,7 @@ Version 0.2.0, the first one under the name Lanterm.
 
 - The app's name in the top banner.
 - `display.screen`: `auto`, `tv`, `monitor` or `none`.
+- `--alerts N` and `--recent N` for the demo.
 
 ## [0.1.0] - 2026-12-24
 

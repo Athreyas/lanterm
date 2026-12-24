@@ -59,10 +59,51 @@ fn service(id: usize, name: String, now: DateTime<Utc>) -> Service {
     Service { id: format!("demo:{id}"), name, status, track }
 }
 
+/// The first `n` things that happened, newest first. After a few set ones come nightly backups.
+fn events(now: DateTime<Utc>, n: usize) -> Vec<Event> {
+    let set = [
+        (12, Source::Host, "Sign-in went down", false),
+        (29, Source::Host, "Web browser is back", true),
+        (64, Source::Git, "site: Add the winter photos", true),
+        (410, Source::Host, "backed up files (210)", true),
+        (415, Source::Host, "backed up handbook (207)", true),
+        (1300, Source::Host, "rebooted desktop (301)", true),
+        (1390, Source::Git, "site: Fix the menu on phones, and make the pictures load when they are needed", true),
+        (1500, Source::Host, "created sandbox (302)", true),
+    ];
+    let nightly = (0..).map(|i| {
+        let (guest, id) = [("files", 210), ("handbook", 207), ("notebooks", 208), ("chat", 213)][i % 4];
+        (1850 + 1440 * (i as i64 / 4) + 5 * (i as i64 % 4), Source::Host, format!("backed up {guest} ({id})"), i != 5)
+    });
+    set.into_iter()
+        .map(|(m, s, t, ok)| (m, s, t.to_string(), ok))
+        .chain(nightly)
+        .take(n)
+        .map(|(m, source, text, ok)| Event { when: now - Duration::minutes(m), source, text, ok })
+        .collect()
+}
+
+/// Another number of alerts, or of recent events, to see how the screen copes.
+pub fn tune(s: &mut State, now: DateTime<Utc>, alerts: Option<usize>, recent: Option<usize>) {
+    if let Some(n) = alerts {
+        for (i, s) in s.groups.iter_mut().flat_map(|g| &mut g.services).enumerate() {
+            s.status = if i < n { Status::Down } else { Status::Up };
+            s.track = Track { uptime: Some(1.0), beats: vec![Status::Up; 60], ..Default::default() };
+            if i < n {
+                s.track.beats[55..].fill(Status::Down);
+                s.track.uptime = Some(0.917);
+                s.track.since = Some((now - Duration::minutes(5 + i as i64), false));
+            }
+        }
+    }
+    if let Some(n) = recent {
+        s.events = events(now, n);
+    }
+}
+
 /// `services`: how many to show; None for the standard screen.
 pub fn state(now: DateTime<Utc>, services: Option<usize>) -> State {
     let t = now.timestamp_millis() as f64 / 1000.0;
-    let ago = |m: i64| now - Duration::minutes(m);
     let gib = |g: f64| (g * 1073741824.0) as u64;
 
     let mut groups: Vec<Group> = Vec::new();
@@ -79,6 +120,7 @@ pub fn state(now: DateTime<Utc>, services: Option<usize>) -> State {
             let mut group = Group {
                 name: if round == 0 { name.into() } else { format!("{name} {}", round + 1) },
                 accent: ACCENTS[groups.len() % ACCENTS.len()],
+                compact: crate::config::compact(name),
                 services: Vec::new(),
             };
             for i in 0..count.min(total - id) {
@@ -90,7 +132,6 @@ pub fn state(now: DateTime<Utc>, services: Option<usize>) -> State {
         }
     }
 
-    let event = |m: i64, source: Source, text: &str, ok: bool| Event { when: ago(m), source, text: text.into(), ok };
     let guest = |id: u32, name: &str, vm: bool, running: bool| Guest { id: id.to_string(), name: Some(name.into()), vm, running };
     let mut guests: Vec<Guest> = [
         "gateway",
@@ -145,16 +186,7 @@ pub fn state(now: DateTime<Utc>, services: Option<usize>) -> State {
         }],
         models: Models::Loaded(vec!["example-9b".into()]),
         guests: Some(guests),
-        events: vec![
-            event(12, Source::Host, "Sign-in went down", false),
-            event(29, Source::Host, "Web browser is back", true),
-            event(64, Source::Git, "site: Add the winter photos", true),
-            event(410, Source::Host, "backed up files (210)", true),
-            event(415, Source::Host, "backed up handbook (207)", true),
-            event(1300, Source::Host, "rebooted desktop (301)", true),
-            event(2900, Source::Git, "site: Fix the menu on phones", true),
-            event(4400, Source::Host, "created sandbox (302)", true),
-        ],
+        events: events(now, 37),
         failed_units: vec![],
         notes: vec!["containers: /var/run/docker.sock: no permission. This is what a source that needs more access looks like.".into()],
         tv: Some(Tv {
