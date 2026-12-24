@@ -27,7 +27,7 @@ quit = "always"        # "remote": only over SSH, for a kiosk; or "never"
 
 [discovery]
 containers = true
-guests = true          # Proxmox containers and VMs
+guests = true          # Proxmox containers and VMs as services (the panel is under [panels])
 systemd = true
 ports = true
 probe = true           # ask 127.0.0.1 whether a known port is Uptime Kuma, Ollama or llama-swap

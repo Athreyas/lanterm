@@ -8,7 +8,7 @@ pub mod local;
 pub mod ports;
 pub mod systemd;
 
-use crate::config::{Config, Kuma, ModelServer};
+use crate::config::{Config, Kuma, ModelServer, Panel};
 use crate::model::{Guest, Status, Track};
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
@@ -112,19 +112,22 @@ pub fn scan(config: &Config, local: &Local) -> Report {
         r.source("containers", off());
     }
 
-    if d.guests {
+    // The guests panel needs them even when they are not listed as services.
+    if d.guests || config.panels.order.contains(&Panel::Guests) {
         let g = guests::scan();
         if g.blind {
             r.blind.insert("guest");
         }
-        if let Some(list) = &g.guests {
+        if let (true, Some(list)) = (d.guests, &g.guests) {
             r.found.extend(list.iter().map(guests::found));
         }
         r.guests = g.guests;
         r.source("proxmox guests", g.health);
     } else {
-        r.off.insert("guest");
         r.source("proxmox guests", off());
+    }
+    if !d.guests {
+        r.off.insert("guest");
     }
 
     // Units are read even when they are not shown, to explain ports and to list failures.

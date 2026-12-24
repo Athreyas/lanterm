@@ -89,7 +89,8 @@ with its line number, so a typo does not pass in silence.
 ## Any display
 
 Services are laid out as cells in a grid. The layout tries three lines per service, then two, then one,
-splits groups that are too tall across cells, and picks the roomiest version that fits. If none fits, it
+splits groups that are too tall across cells, and picks the roomiest version that fits, with whole
+groups before split ones. If none fits, it
 makes pages that turn by themselves (or with the arrow keys). On a small terminal the stat panels
 shrink to one line. Nothing is dropped without a page number or a "+N" that says so.
 

@@ -86,6 +86,7 @@ towerview can switch the input of a Vizio SmartCast TV and show which one is on.
 1. Pair with the TV to get a token, and put the token in a file that only towerview's user can read.
 2. Run `towerview tv fingerprint TV-ADDRESS:7345`. This sends nothing to the TV.
 3. Fill in `[tv]` in the config, with that fingerprint.
+4. Run `towerview tv status` to check it.
 
 The TV's certificate is self-signed, so towerview accepts only the one with this fingerprint, and checks
 it before it sends the token. If the TV gets a new certificate, the footer says so and the token stays

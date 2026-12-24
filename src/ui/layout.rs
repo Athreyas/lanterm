@@ -1,8 +1,8 @@
 //! Fitting any number of services on any screen.
 //!
 //! Groups are cells in a grid. Three densities are tried (name, history and a gap; name and history;
-//! one line), and groups that are too tall are split across cells. The roomiest plan that fits on one
-//! page wins; if none does, the plan with the fewest pages.
+//! one line). Whole groups are preferred; groups that are too tall are split across cells. The roomiest
+//! plan that fits on one page wins; if none does, the plan with the fewest pages.
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Cell {
@@ -51,20 +51,21 @@ pub fn plan(sizes: &[usize], attention: Option<usize>, width: u16, height: u16) 
     // In one column the attention cell always has a row of its own.
     let room = height - attention.filter(|_| cols == 1).map_or(0, |a| attention_height(a, true));
     let mut best: Option<Plan> = None;
-    for density in [3, 2, 1] {
-        for rows in 1..=6u16 {
-            let cap = (room / rows).max(MIN_HEIGHT) - 2;
-            let per_cell = if density == 3 { (cap + 1) / 3 } else { cap / density } as usize;
-            if per_cell == 0 {
-                break;
-            }
-            let pages = pack(sizes, per_cell, density, attention, cols, height);
-            if pages.len() <= 1 {
-                return Plan { density, pages };
-            }
-            if best.as_ref().is_none_or(|b| pages.len() < b.pages.len()) {
-                best = Some(Plan { density, pages });
-            }
+    // Whole groups with their history first; then split groups; one line per service last.
+    let whole = [(3, 1), (2, 1)];
+    let split = [3, 2, 1].into_iter().flat_map(|d| (1..=6u16).map(move |rows| (d, rows)));
+    for (i, (density, rows)) in whole.into_iter().chain(split).enumerate() {
+        let cap = (room / rows).max(MIN_HEIGHT) - 2;
+        let per_cell = if density == 3 { (cap + 1) / 3 } else { cap / density } as usize;
+        if per_cell == 0 || (i < whole.len() && sizes.iter().any(|n| *n > per_cell)) {
+            continue;
+        }
+        let pages = pack(sizes, per_cell, density, attention, cols, height);
+        if pages.len() <= 1 {
+            return Plan { density, pages };
+        }
+        if best.as_ref().is_none_or(|b| pages.len() < b.pages.len()) {
+            best = Some(Plan { density, pages });
         }
     }
     best.unwrap_or(Plan { density: 1, pages: vec![vec![]] })
@@ -176,6 +177,12 @@ mod tests {
         let p = plan(&[3, 4, 5, 3, 3, 3, 3], Some(4), 160, 31);
         assert_eq!((p.density, p.pages.len(), p.pages[0].len()), (3, 1, 2));
         assert_eq!(p.pages[0][1].cells.last(), Some(&Cell::Attention));
+    }
+
+    #[test]
+    fn whole_groups_before_gaps() {
+        let p = plan(&[3, 3, 5, 4, 3, 5, 6], Some(1), 160, 31);
+        assert_eq!((p.density, p.pages.len(), p.pages[0].len()), (2, 1, 2));
     }
 
     #[test]

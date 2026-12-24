@@ -20,6 +20,7 @@ towerview: shows what runs on this host
   towerview check                 check the config file
   towerview tv fingerprint [host:port]
                                   show the TV's certificate fingerprint, for the config
+  towerview tv status             check the TV settings: which input is on
 
 Options
   --config FILE                   use this file, not ~/.config/towerview or /etc/towerview
@@ -105,6 +106,12 @@ fn run(a: Args) -> Result<(), String> {
             print_fingerprint(&c.tv.as_ref().ok_or("no [tv] in the config; add host:port to the command")?.address)?;
         }
         ["tv", "fingerprint", address] => print_fingerprint(address)?,
+        ["tv", "status"] => {
+            let c = load()?;
+            let t = c.tv.as_ref().ok_or("no [tv] in the config")?;
+            let input = tv::input(t).map_err(|e| format!("tv: {e}"))?;
+            println!("tv on {} ({input})", tv::label(t, &input));
+        }
         [] => {
             // The demo must look the same everywhere, so it ignores this host's config.
             let config = if a.demo && a.config.is_none() { Config::default() } else { load()? };
