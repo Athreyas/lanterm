@@ -1,0 +1,300 @@
+use chrono::{DateTime, Local, Utc};
+use ratatui::backend::TestBackend;
+use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
+use ratatui::Terminal;
+use std::path::PathBuf;
+use std::process::{Command, ExitCode};
+use std::time::{Duration, Instant};
+use towerview::config::{self, Config, Quit};
+use towerview::discover::{self, Health, Report};
+use towerview::model::State;
+use towerview::theme::Mode;
+use towerview::{collect, console, demo, history, svg, tv, ui};
+
+const HELP: &str = "\
+towerview: shows what runs on this host
+
+  towerview                       the dashboard
+  towerview discover              find services and add them to the config file
+  towerview discover --dry-run    only show what was found, and what could not be seen
+  towerview check                 check the config file
+  towerview tv fingerprint [host:port]
+                                  show the TV's certificate fingerprint, for the config
+
+Options
+  --config FILE                   use this file, not ~/.config/towerview or /etc/towerview
+  --demo                          made-up data; reads nothing on this host
+  --services N                    with --demo: how many services
+  --page N                        with --snapshot: which page
+  --snapshot WxH                  print one frame and exit
+  --format text|svg               with --snapshot
+  -V, --version    -h, --help
+";
+
+#[derive(Default)]
+struct Args {
+    words: Vec<String>,
+    config: Option<PathBuf>,
+    demo: bool,
+    dry_run: bool,
+    services: Option<usize>,
+    page: usize,
+    snapshot: Option<(u16, u16)>,
+    svg: bool,
+}
+
+fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
+    let mut a = Args::default();
+    while let Some(arg) = it.next() {
+        let mut value = |what: &str| it.next().ok_or(format!("{arg} needs {what}"));
+        match arg.as_str() {
+            "--config" => a.config = Some(value("a file")?.into()),
+            "--demo" => a.demo = true,
+            "--dry-run" => a.dry_run = true,
+            "--services" => a.services = Some(value("a number")?.parse().ok().filter(|n| *n <= 5000).ok_or("--services: use 0 to 5000")?),
+            "--page" => a.page = value("a number")?.parse::<usize>().ok().filter(|n| *n > 0).ok_or("--page starts at 1")? - 1,
+            "--format" => {
+                a.svg = match value("text or svg")?.as_str() {
+                    "svg" => true,
+                    "text" => false,
+                    other => return Err(format!("--format {other}: use text or svg")),
+                }
+            }
+            "--snapshot" => {
+                let v = value("a size such as 160x45")?;
+                let size = v.split_once('x').and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?)));
+                a.snapshot = Some(
+                    size.filter(|(w, h)| (1..=1000).contains(w) && (1..=500).contains(h))
+                        .ok_or(format!("--snapshot {v}: use a size such as 160x45"))?,
+                );
+            }
+            "-h" | "--help" => a.words = vec!["help".into()],
+            "-V" | "--version" => a.words = vec!["version".into()],
+            s if s.starts_with('-') => return Err(format!("unknown option {s}; see towerview --help")),
+            _ => a.words.push(arg),
+        }
+    }
+    Ok(a)
+}
+
+fn main() -> ExitCode {
+    match parse_args(std::env::args().skip(1)).and_then(run) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("towerview: {}", e.trim_end());
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(a: Args) -> Result<(), String> {
+    let words: Vec<&str> = a.words.iter().map(String::as_str).collect();
+    let path = a.config.clone().or_else(config::find);
+    let load = || path.as_deref().map_or(Ok(Config::default()), Config::load);
+    match words[..] {
+        ["help"] => print!("{HELP}"),
+        ["version"] => println!("towerview {}", env!("CARGO_PKG_VERSION")),
+        ["check"] => {
+            let p = path.as_ref().ok_or("there is no config file yet; towerview discover writes one")?;
+            let c = Config::load(p)?;
+            println!("{}: ok, {} services in {} groups", p.display(), c.service.len(), c.group.len());
+        }
+        ["discover"] => discover_command(&a)?,
+        ["tv", "fingerprint"] => {
+            let c = load()?;
+            print_fingerprint(&c.tv.as_ref().ok_or("no [tv] in the config; add host:port to the command")?.address)?;
+        }
+        ["tv", "fingerprint", address] => print_fingerprint(address)?,
+        [] => {
+            // The demo must look the same everywhere, so it ignores this host's config.
+            let config = if a.demo && a.config.is_none() { Config::default() } else { load()? };
+            match a.snapshot {
+                Some(size) => snapshot(&config, &a, size),
+                None => dashboard(&config, &a).map_err(|e| e.to_string())?,
+            }
+        }
+        _ => return Err(format!("unknown command \"{}\"; see towerview --help", words.join(" "))),
+    }
+    Ok(())
+}
+
+fn print_fingerprint(address: &str) -> Result<(), String> {
+    println!("fingerprint = \"{}\"", tv::fingerprint(address)?);
+    println!("# From {address}. Nothing was sent to it. Put this line under [tv] in the config.");
+    println!("# This trusts what answers now, so run it on a network you trust.");
+    Ok(())
+}
+
+fn print_report(r: &Report) {
+    println!("Sources");
+    for s in &r.sources {
+        match &s.health {
+            Health::Seen(t) => println!("  ok       {:<16} {t}", s.name),
+            Health::Absent(t) => println!("  -        {:<16} {t}", s.name),
+            Health::Limited(t, fix) => println!("  limited  {:<16} {t}\n           {:<16} {fix}", s.name, ""),
+        }
+    }
+    println!("\nServices");
+    for f in &r.found {
+        println!(
+            "  {:<11} {:<14} {:<28} {}{}",
+            format!("{:?}", f.status).to_lowercase(),
+            f.group,
+            f.name,
+            f.id,
+            if f.guess { "  (name is a guess)" } else { "" }
+        );
+    }
+    if !r.failed_units.is_empty() {
+        println!("\nFailed units: {}", r.failed_units.join(", "));
+    }
+}
+
+fn discover_command(a: &Args) -> Result<(), String> {
+    let path = a.config.clone().or_else(config::find).unwrap_or_else(config::default_path);
+    let existing = match std::fs::read_to_string(&path) {
+        Ok(t) => Some(t),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    // Parse first: a broken file stops here, before anything is read or written.
+    let config = existing.as_deref().map_or(Ok(Config::default()), Config::parse).map_err(|e| format!("{}: {e}", path.display()))?;
+    let local = discover::local::probe(&config);
+    let report = discover::scan(&config, &local);
+    print_report(&report);
+    let merged = config::merge(existing.as_deref(), &report)?;
+    println!();
+    let gone: Vec<&str> = config
+        .service
+        .iter()
+        .filter(|s| !s.hide && report.can_see(&s.id))
+        .filter(|s| !s.id.split_once(':').is_some_and(|(p, _)| report.off.contains(p)))
+        .filter(|s| !report.found.iter().any(|f| f.id == s.id))
+        .map(|s| s.id.as_str())
+        .collect();
+    if !gone.is_empty() {
+        println!("In the config but not found (shown as down): {}", gone.join(", "));
+    }
+    if a.dry_run {
+        println!("Dry run: {} new, nothing written to {}", merged.added.len(), path.display());
+    } else if existing.is_some() && merged.added.is_empty() {
+        println!("Nothing new. {} was not changed.", path.display());
+    } else {
+        config::write(&path, &merged.text)?;
+        println!("Added {} to the end of {}. What was there before did not change.", merged.added.len(), path.display());
+    }
+    Ok(())
+}
+
+fn snapshot(config: &Config, a: &Args, (w, h): (u16, u16)) {
+    let (state, now) = if a.demo {
+        let at = DateTime::from_timestamp(demo::SNAPSHOT_AT, 0).unwrap_or_default();
+        (demo::state(at, a.services), at.fixed_offset())
+    } else {
+        (collect::once(config), Local::now().fixed_offset())
+    };
+    let mut theme = config.theme();
+    theme.mode = Mode::Truecolor;
+    let mut view = ui::View::new(config, theme, now);
+    view.page = a.page;
+    let Ok(mut term) = Terminal::new(TestBackend::new(w, h));
+    let Ok(_) = term.draw(|f| {
+        ui::draw(f, &state, &view);
+    });
+    let b = term.backend().buffer();
+    if a.svg {
+        print!("{}", svg::render(b));
+    } else {
+        for y in 0..h {
+            let line: String = (0..w).map(|x| b[(x, y)].symbol()).collect();
+            println!("{}", line.trim_end());
+        }
+    }
+}
+
+fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
+    console::restore_on_panic();
+    let shared = if a.demo { collect::Shared::new(State::default()) } else { collect::spawn(config, history::default_path()) };
+    let own = console::own_vt();
+    let can_quit = match config.keys.quit {
+        Quit::Always => true,
+        Quit::Remote => own.is_none(),
+        Quit::Never => false,
+    };
+    let theme = config.theme();
+    let mut view = ui::View::new(config, theme.clone(), Local::now().fixed_offset());
+    view.can_quit = can_quit;
+    let mut term = console::enter(&theme)?;
+    let redraw = Duration::from_secs(1);
+    let mut drawn: Option<Instant> = None;
+    let mut turned = Instant::now();
+    let mut turn_after = Duration::from_secs(config.display.page_seconds);
+    let mut pages = 1;
+    let mut visible = true;
+
+    let result = loop {
+        // Back from another VT: repaint the palette and everything else, so nothing is left over.
+        if let Some(vt) = &own {
+            let v = console::active_vt() == *vt;
+            if v && !visible {
+                console::paint(&theme);
+                term.clear()?;
+                drawn = None;
+            }
+            visible = v;
+        }
+        if turned.elapsed() >= turn_after {
+            view.page = (view.page + 1) % pages;
+            turned = Instant::now();
+            turn_after = Duration::from_secs(config.display.page_seconds);
+        }
+        if drawn.is_none_or(|t| t.elapsed() >= redraw) {
+            view.now = Local::now().fixed_offset();
+            let state = if a.demo { demo::state(Utc::now(), a.services) } else { shared.lock().clone() };
+            term.draw(|f| pages = ui::draw(f, &state, &view))?;
+            view.page %= pages;
+            drawn = Some(Instant::now());
+        }
+        if !event::poll(Duration::from_millis(250))? {
+            continue;
+        }
+        let key = match event::read()? {
+            Event::Key(k) if k.kind == KeyEventKind::Press => k,
+            Event::Resize(..) => {
+                drawn = None;
+                continue;
+            }
+            _ => continue,
+        };
+        drawn = None;
+        // After a manual turn, stay on that page for a while.
+        let mut turn = |by: usize| {
+            view.page = (view.page + by) % pages;
+            turned = Instant::now();
+            turn_after = Duration::from_secs(60);
+        };
+        match key.code {
+            KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                if can_quit {
+                    break Ok(());
+                }
+            }
+            KeyCode::Char('q') if can_quit => break Ok(()),
+            KeyCode::Right | KeyCode::Down | KeyCode::Char(' ') => turn(1),
+            KeyCode::Left | KeyCode::Up => turn(pages - 1),
+            KeyCode::Char('i') => view.info = !view.info,
+            KeyCode::Esc => view.info = false,
+            KeyCode::Char('r') => term.clear()?,
+            KeyCode::Char('s') if config.keys.root_shell && !a.demo => {
+                console::leave();
+                println!("\r\nroot shell: type exit to return to towerview\r\n");
+                let _ = Command::new("su").args(["-l", "root"]).status();
+                term = console::enter(&theme)?;
+            }
+            KeyCode::Char(c) if !a.demo => collect::switch_tv(&shared, config, c),
+            _ => {}
+        }
+    };
+    console::leave();
+    result
+}

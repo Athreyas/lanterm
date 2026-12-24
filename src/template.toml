@@ -1,0 +1,83 @@
+# towerview config. Edit freely: `towerview discover` only adds to the end of this file.
+# `towerview check` tells you if a key is wrong. Lines that start with "#:" are examples;
+# remove the "#: " to use them.
+
+[display]
+title = ""             # empty: the host name
+subtitle = "lab"
+glyphs = "unicode"     # "ascii" for a font without box and block characters
+colors = "auto"        # auto, truecolor, 256 or 16
+page_seconds = 10      # how long each page shows when the services need more than one
+
+[panels]
+order = ["host", "gpu", "storage", "guests"]   # leave one out to hide it; empty ones hide themselves
+attention = true       # what is down, and what recovered
+recent = true          # recent activity
+
+[refresh]              # seconds
+host = 3
+services = 15
+storage = 30
+github = 600
+tv = 15
+
+[keys]
+root_shell = false     # true: the "s" key opens `su -l root` (it asks for the password)
+quit = "always"        # "remote": only over SSH, for a kiosk; or "never"
+
+[discovery]
+containers = true
+guests = true          # Proxmox containers and VMs
+systemd = true
+ports = true
+probe = true           # ask 127.0.0.1 whether a known port is Uptime Kuma, Ollama or llama-swap
+show_new = true        # show things found but not listed below yet
+container_sockets = [] # empty: the usual Docker and Podman sockets. Or a proxy: "http://127.0.0.1:2375"
+
+[colors]               # change any palette colour
+#: green = "#a6e3a1"
+# Names: background red green yellow blue mauve teal subtext surface peach sky lavender sapphire
+# pink flamingo text
+
+[network]
+interface = ""         # empty: the one with the default route
+
+[proxmox]
+node = ""              # empty: the host name
+tasks = true           # backups, starts and stops under "recent"
+
+# Disks are found by themselves. List them to choose and name them.
+#: [[storage.disk]]
+#: label = "root"
+#: path = "/"
+
+# An Uptime Kuma status page, here or on another host. Its monitors become services.
+#: [kuma]
+#: url = "http://127.0.0.1:3001"
+#: page = "default"
+
+# Loaded models, shown in the GPU panel. kind is "llama-swap" or "ollama".
+#: [models]
+#: kind = "ollama"
+#: url = "http://127.0.0.1:11434"
+
+# Pushes to public GitHub repositories, under "recent".
+#: [[github]]
+#: repo = "owner/name"
+#: label = "site"
+
+# Switch a Vizio TV's input with a key. See "TV" in the README for the token and the fingerprint.
+#: [tv]
+#: kind = "vizio"
+#: address = "192.0.2.10:7345"
+#: token_file = "/etc/towerview/tv.token"
+#: fingerprint = ""
+#: [[tv.input]]
+#: key = "a"
+#: input = "HDMI-1"
+#: label = "player"
+
+# Groups and services. Their order here is their order on screen.
+#   group:    name, color (a palette name or "#rrggbb"), hide
+#   service:  id (do not change), name, group, hide, optional (may be stopped without being "down")
+# To remove a service, set hide = true. A deleted block comes back at the next discovery.
