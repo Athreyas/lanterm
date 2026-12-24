@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-24
 
 The first version.
 
@@ -18,3 +18,5 @@ The first version.
 - `--demo` with made-up data, and `--snapshot` as text or SVG.
 - Input switching for Vizio SmartCast TVs, with a pinned certificate.
 - An optional root shell key, off by default.
+
+[0.1.0]: https://github.com/Athreyas/towerview/releases/tag/v0.1.0
