@@ -2,9 +2,10 @@
 
 use crate::theme::{Mode, Theme};
 use ratatui::backend::CrosstermBackend;
-use ratatui::crossterm::terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen};
+use ratatui::crossterm::terminal::{disable_raw_mode, enable_raw_mode, size, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen};
 use ratatui::crossterm::{cursor, execute};
-use ratatui::Terminal;
+use ratatui::layout::Rect;
+use ratatui::{Terminal, TerminalOptions, Viewport};
 use std::io::{stdout, Stdout, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -42,9 +43,19 @@ pub fn enter(theme: &Theme) -> std::io::Result<Screen> {
     enable_raw_mode()?;
     let mut out = stdout();
     execute!(out, EnterAlternateScreen, cursor::Hide)?;
-    let mut t = Terminal::new(CrosstermBackend::new(out))?;
-    t.clear()?;
-    Ok(t)
+    fresh()
+}
+
+/// Clear the screen and start with empty buffers, at the current size.
+///
+/// ratatui's own `clear` and automatic resize ask the terminal where its cursor is, and fail if no
+/// answer comes. A screen that runs for months must not depend on that, so the size is fixed here
+/// and the caller starts afresh when `size` changes.
+pub fn fresh() -> std::io::Result<Screen> {
+    let mut out = stdout();
+    execute!(out, Clear(ClearType::All), cursor::Hide)?;
+    let (w, h) = size()?;
+    Terminal::with_options(CrosstermBackend::new(out), TerminalOptions { viewport: Viewport::Fixed(Rect::new(0, 0, w, h)) })
 }
 
 pub fn leave() {

@@ -238,7 +238,7 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
             let v = console::active_vt() == *vt;
             if v && !visible {
                 console::paint(&theme);
-                term.clear()?;
+                term = console::fresh()?;
                 drawn = None;
             }
             visible = v;
@@ -261,6 +261,7 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
         let key = match event::read()? {
             Event::Key(k) if k.kind == KeyEventKind::Press => k,
             Event::Resize(..) => {
+                term = console::fresh()?;
                 drawn = None;
                 continue;
             }
@@ -284,7 +285,7 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
             KeyCode::Left | KeyCode::Up => turn(pages - 1),
             KeyCode::Char('i') => view.info = !view.info,
             KeyCode::Esc => view.info = false,
-            KeyCode::Char('r') => term.clear()?,
+            KeyCode::Char('r') => term = console::fresh()?,
             KeyCode::Char('s') if config.keys.root_shell && !a.demo => {
                 console::leave();
                 println!("\r\nroot shell: type exit to return to towerview\r\n");

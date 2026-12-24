@@ -4,12 +4,15 @@
 set -eu
 [ "${CI:-}" = true ] || { echo "only for a throwaway CI machine (CI=true)"; exit 2; }
 BIN=$(realpath "$1")
+HERE=$(realpath "$(dirname "$0")")
 fail() { echo "FAIL: $1"; exit 1; }
 has() { grep -qF -- "$2" "$1" || { cat "$1"; fail "$3"; }; }
 hasnt() { if grep -qF -- "$2" "$1"; then cat "$1"; fail "$3"; fi; }
 
 sudo install -m 755 "$BIN" /usr/local/bin/towerview
 sudo useradd -m viewer
+# The checkout is in a home folder that this user cannot enter.
+sudo install -m 755 "$HERE/terminal.py" /usr/local/bin/towerview-terminal-test
 sudo tee /etc/systemd/system/demo-app.service >/dev/null <<U
 [Unit]
 Description=Demo app
@@ -71,6 +74,6 @@ sudo systemctl stop demo-app
 $AS towerview --snapshot 160x45 | grep -q "DOWN" || fail "stopped service is not down"
 
 echo "== the dashboard starts, draws and quits"
-$AS TERM=xterm-256color timeout 20 script -qec 'stty cols 160 rows 45; (sleep 6; printf q) | cat - | towerview' /dev/null > tty.txt < /dev/null || true
-grep -q "host" tty.txt || fail "nothing drawn"
+$AS towerview-terminal-test towerview
+sudo test -s /home/viewer/.config/towerview/config.toml || fail "config gone"
 echo "ALL OK"
