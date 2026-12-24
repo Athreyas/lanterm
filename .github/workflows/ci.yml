@@ -17,7 +17,12 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
-      - run: cargo package --locked
+      # What people get from crates.io: install from the packaged crate, without the repository.
+      - run: |
+          cargo package --locked
+          tar xzf target/package/towerview-*.crate -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"/towerview-*/ && cargo install --path . --root "$RUNNER_TEMP/try"
+          "$RUNNER_TEMP/try/bin/towerview" --demo --snapshot 120x33
       - run: python3 tests/terminal.py target/debug/towerview --demo
   oldest-rust:
     runs-on: ubuntu-latest
