@@ -100,7 +100,7 @@ fn tasks(v: &Value, guests: &[Guest]) -> Vec<Event> {
 pub fn github(g: &Github) -> Option<Vec<Event>> {
     let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(8)).build();
     let url = format!("https://api.github.com/repos/{}/commits?per_page=8", g.repo);
-    let v: Value = agent.get(&url).set("User-Agent", "towerview").call().ok()?.into_json().ok()?;
+    let v: Value = agent.get(&url).set("User-Agent", "lanterm").call().ok()?.into_json().ok()?;
     let label = if g.label.is_empty() { g.repo.rsplit('/').next()? } else { &g.label };
     Some(commits(&v, label))
 }

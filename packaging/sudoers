@@ -1,4 +1,4 @@
-# Lets the user "viewer" list Proxmox guests and read the task log through towerview, nothing more.
+# Lets the user "viewer" list Proxmox guests and read the task log through Lanterm, nothing more.
 # Change "viewer" to your user and NODE to the output of `hostname -s`, then install it with:
-#   visudo -cf packaging/sudoers && install -m 440 packaging/sudoers /etc/sudoers.d/towerview
+#   visudo -cf packaging/sudoers && install -m 440 packaging/sudoers /etc/sudoers.d/lanterm
 viewer ALL=(root) NOPASSWD: /usr/sbin/pct list, /usr/sbin/qm list, /usr/bin/pvesh get /nodes/NODE/tasks --limit 50 --output-format json

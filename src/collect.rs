@@ -5,9 +5,9 @@ use crate::config::Config;
 use crate::discover::{self, Local};
 use crate::history::History;
 use crate::model::{Event, Models, State, Tv, TvInput};
-use crate::{feeds, metrics, tv};
+use crate::{feeds, metrics, screen, tv};
 use chrono::Utc;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -32,6 +32,8 @@ fn initial(config: &Config) -> State {
     State {
         title: config.title(),
         subtitle: crate::util::clean(&config.display.subtitle),
+        hostname: crate::util::hostname(),
+        screen: screen::find(config, Path::new("/")),
         tv: config.tv.as_ref().map(|t| Tv {
             inputs: t.input.iter().map(|i| TvInput { key: i.key, input: i.input.clone(), label: crate::util::clean(&i.label) }).collect(),
             ..Default::default()
@@ -101,12 +103,14 @@ pub fn spawn(config: &Config, history: Option<PathBuf>) -> Shared {
     let shared = Shared::new(initial(config));
     let r = &config.refresh;
 
-    let (out, mut host) = (shared.clone(), metrics::HostReader::new("/", &config.network.interface));
+    let (out, config2) = (shared.clone(), config.clone());
+    let mut host = metrics::HostReader::new("/", &config.network.interface);
     every("host", r.host, move || {
-        let (h, g) = (host.read(), metrics::gpus());
+        let (h, g, screen) = (host.read(), metrics::gpus(), screen::find(&config2, Path::new("/")));
         let mut s = out.lock();
         s.host = h;
         s.gpus = g;
+        s.screen = screen;
     });
 
     // On its own thread: reading a network file system can hang when its server is away.

@@ -1,4 +1,4 @@
-nimbus   1 DOWN                    17:12
+nimbus   1 DOWN          Lanterm   17:12
 cpu 33%   ram 45%   gpu 32%   root 33%
 ╭ ● core ─────────────────────────── 3 ╮
 │ ● Hypervisor       100% ■■■■■■■■■■■■ │
@@ -12,4 +12,4 @@ cpu 33%   ram 45%   gpu 32%   root 33%
 │ Web browser                 back 29m │
 │ Image studio                back 37m │
 ╰──────────────────────────────────────╯
- arrows page 1/7          tv on nimbus
+ arrows page 1/7    i 1 not visible

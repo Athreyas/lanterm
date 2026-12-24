@@ -133,10 +133,10 @@ impl History {
     }
 }
 
-/// `$XDG_STATE_HOME/towerview/history.json`, or `~/.local/state/...`.
+/// `$XDG_STATE_HOME/lanterm/history.json`, or `~/.local/state/...`.
 pub fn default_path() -> Option<PathBuf> {
     let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    Some(var("XDG_STATE_HOME").or_else(|| Some(var("HOME")?.join(".local/state")))?.join("towerview/history.json"))
+    Some(var("XDG_STATE_HOME").or_else(|| Some(var("HOME")?.join(".local/state")))?.join("lanterm/history.json"))
 }
 
 #[cfg(test)]

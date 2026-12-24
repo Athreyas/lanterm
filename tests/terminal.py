@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run towerview in a real pseudo-terminal: it draws, resizes, ignores the root shell key, quits, and
+"""Run Lanterm in a real pseudo-terminal: it draws, resizes, ignores the root shell key, quits, and
 puts the terminal back.  Usage: terminal.py COMMAND [ARG...]"""
 import fcntl, os, pty, select, signal, struct, sys, termios, time
 

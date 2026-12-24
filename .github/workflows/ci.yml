@@ -20,10 +20,10 @@ jobs:
       # What people get from crates.io: install from the packaged crate, without the repository.
       - run: |
           cargo package --locked
-          tar xzf target/package/towerview-*.crate -C "$RUNNER_TEMP"
-          cd "$RUNNER_TEMP"/towerview-*/ && cargo install --path . --root "$RUNNER_TEMP/try"
-          "$RUNNER_TEMP/try/bin/towerview" --demo --snapshot 120x33
-      - run: python3 tests/terminal.py target/debug/towerview --demo
+          tar xzf target/package/lanterm-*.crate -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"/lanterm-*/ && cargo install --path . --root "$RUNNER_TEMP/try"
+          "$RUNNER_TEMP/try/bin/lanterm" --demo --snapshot 120x33
+      - run: python3 tests/terminal.py target/debug/lanterm --demo
   oldest-rust:
     runs-on: ubuntu-latest
     steps:
@@ -48,13 +48,13 @@ jobs:
       - run: rustup toolchain install stable --profile minimal -t ${{ matrix.target }} && rustup default stable
       - run: cargo build --locked --release --target ${{ matrix.target }}
       - run: |
-          cp target/${{ matrix.target }}/release/towerview .
-          file towerview | grep -q "static" && ./towerview --demo --snapshot 160x45
-          sha256sum towerview | tee towerview.sha256
-      - run: tests/e2e.sh ./towerview
+          cp target/${{ matrix.target }}/release/lanterm .
+          file lanterm | grep -q "static" && ./lanterm --demo --snapshot 160x45
+          sha256sum lanterm | tee lanterm.sha256
+      - run: tests/e2e.sh ./lanterm
       - uses: actions/upload-artifact@v7
         with:
-          name: towerview-${{ matrix.target }}
+          name: lanterm-${{ matrix.target }}
           path: |
-            towerview
-            towerview.sha256
+            lanterm
+            lanterm.sha256

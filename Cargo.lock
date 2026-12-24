@@ -839,6 +839,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bf36173d4167ed999940f804952e6b08197cae5ad5d572eb4db150ce8ad5d58f"
 
 [[package]]
+name = "lanterm"
+version = "0.2.0"
+dependencies = [
+ "chrono",
+ "ratatui",
+ "rcgen",
+ "ring",
+ "rustix",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+ "ureq",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2050,23 +2067,6 @@ name = "toml_writer"
 version = "1.2.0+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
-
-[[package]]
-name = "towerview"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "ratatui",
- "rcgen",
- "ring",
- "rustix",
- "rustls",
- "serde",
- "serde_json",
- "tempfile",
- "toml",
- "ureq",
-]
 
 [[package]]
 name = "typenum"

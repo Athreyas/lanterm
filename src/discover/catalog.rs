@@ -157,7 +157,7 @@ pub fn is_os_unit(name: &str) -> bool {
         "pve-",
         "lxc",
         "display-manager",
-        "towerview",
+        "lanterm",
     ];
     PREFIX.iter().any(|p| name.starts_with(p))
 }

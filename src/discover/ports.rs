@@ -138,7 +138,7 @@ pub fn scan(root: &Path, published: &HashSet<u16>, shown: &[Found], wanted: &Has
     } else {
         Health::Limited(
             format!("{seen}. Other users' process names are hidden, so some names are guesses"),
-            "Rename them in the config, or run `sudo towerview discover` once.".into(),
+            "Rename them in the config, or run `sudo lanterm discover` once.".into(),
         )
     };
     Ok((found, health))

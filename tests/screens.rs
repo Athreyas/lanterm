@@ -1,12 +1,12 @@
 //! The real UI on demo data, at many sizes. To accept a changed picture: UPDATE=1 cargo test
 
 use chrono::DateTime;
+use lanterm::config::{Config, Glyphs};
+use lanterm::model::{Disk, Gpu, Models, Screen, State};
+use lanterm::theme::Theme;
+use lanterm::{demo, svg, ui};
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
-use towerview::config::{Config, Glyphs};
-use towerview::model::{Disk, Gpu, Models, State};
-use towerview::theme::Theme;
-use towerview::{demo, svg, ui};
 
 fn view(config: &str) -> ui::View {
     let now = DateTime::from_timestamp(demo::SNAPSHOT_AT, 0).unwrap().fixed_offset();
@@ -127,6 +127,64 @@ fn hidden_keys_and_panels() {
     assert!(text.contains("root shell") && text.contains("storage"));
     for gone in ["● host", "● gpu", "● guests ─", "needs attention", "recent"] {
         assert!(!text.contains(gone), "{gone}\n{text}");
+    }
+}
+
+#[test]
+fn attention_scrolls_and_shows_every_item() {
+    // More items than lines, and fewer.
+    for units in [30, 2] {
+        let mut state = standard(None);
+        state.failed_units = (0..units).map(|i| format!("unit-{i:02}")).collect();
+        let mut v = view("");
+        let mut frames = Vec::new();
+        for _ in 0..40 {
+            frames.push(draw(&state, &v, 160, 45).0);
+            v.now += chrono::Duration::seconds(2);
+        }
+        assert!(frames.windows(2).all(|f| f[0] != f[1]), "stood still with {units}");
+        for name in state.failed_units.iter().map(String::as_str).chain(["down 12m"]) {
+            assert!(frames.iter().any(|f| f.contains(name)), "{name} never shown");
+        }
+        // One line up at each step.
+        let line = |f: &String, name: &str| f.lines().position(|l| l.contains(name));
+        let steps = frames.windows(2).filter_map(|f| Some((line(&f[0], "unit-01")?, line(&f[1], "unit-01")?)));
+        let (up, other): (Vec<_>, Vec<_>) = steps.partition(|(a, b)| *a == b + 1);
+        assert!(!up.is_empty() && other.iter().all(|(a, b)| a < b), "{up:?} {other:?}");
+    }
+    // Nothing to scroll: the box stands still.
+    let mut state = State { groups: standard(None).groups, ..Default::default() };
+    state.groups.iter_mut().flat_map(|g| &mut g.services).for_each(|s| {
+        s.status = lanterm::model::Status::Up;
+        s.track = Default::default();
+    });
+    assert!(draw(&state, &view(""), 160, 45).0.contains("│ all quiet"));
+}
+
+#[test]
+fn corner_names_the_screen_and_the_real_host() {
+    let mut state = standard(None);
+    state.title = "My lab".into();
+    let corner = |s: &State, w| draw(s, &view(""), w, 45).0.lines().last().unwrap().to_string();
+    assert!(corner(&state, 160).ends_with("TV connected to nimbus"));
+    state.screen = Some(Screen::Monitor);
+    assert!(corner(&state, 160).ends_with("Monitor connected to nimbus"));
+    // No room: the keys stay.
+    state.hostname = "a-host-with-a-long-name".into();
+    assert!(corner(&state, 40).contains("not visible") && !corner(&state, 40).contains("connected"));
+    state.screen = None;
+    assert!(!corner(&state, 160).contains("connected"));
+}
+
+#[test]
+fn banner_has_the_name_and_everything_else() {
+    for (w, h) in [(160, 45), (120, 33), (160, 24), (80, 24)] {
+        let (text, _) = draw(&standard(None), &view(""), w, h);
+        let banner = text.lines().take(3).collect::<String>();
+        for part in ["Lanterm", "nimbus", "demo", "1 DOWN", "Thu 01 Jan", "17:12"] {
+            assert!(banner.contains(part), "{part} at {w}x{h}\n{banner}");
+        }
+        assert!(w < 120 || banner.contains("● 22 up   ● 1 down   ● 1 pending"));
     }
 }
 

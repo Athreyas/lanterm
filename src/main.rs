@@ -1,4 +1,9 @@
 use chrono::{DateTime, Local, Utc};
+use lanterm::config::{self, Config, Quit};
+use lanterm::discover::{self, Health, Report};
+use lanterm::model::State;
+use lanterm::theme::Mode;
+use lanterm::{collect, console, demo, history, svg, tv, ui};
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::Terminal;
@@ -6,13 +11,8 @@ use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 use std::time::{Duration, Instant};
-use towerview::config::{self, Config, Quit};
-use towerview::discover::{self, Health, Report};
-use towerview::model::State;
-use towerview::theme::Mode;
-use towerview::{collect, console, demo, history, svg, tv, ui};
 
-/// Like `println!`, but ends quietly when the reader has gone (`towerview discover | head`).
+/// Like `println!`, but ends quietly when the reader has gone (`lanterm discover | head`).
 macro_rules! say {
     () => { say_raw!("\n") };
     ($($a:tt)*) => {
@@ -30,18 +30,18 @@ macro_rules! say_raw {
 }
 
 const HELP: &str = "\
-towerview: shows what runs on this host
+Lanterm: shows what runs on this host
 
-  towerview                       the dashboard
-  towerview discover              find services and add them to the config file
-  towerview discover --dry-run    only show what was found, and what could not be seen
-  towerview check                 check the config file
-  towerview tv fingerprint [host:port]
+  lanterm                         the dashboard
+  lanterm discover                find services and add them to the config file
+  lanterm discover --dry-run      only show what was found, and what could not be seen
+  lanterm check                   check the config file
+  lanterm tv fingerprint [host:port]
                                   show the TV's certificate fingerprint, for the config
-  towerview tv status             check the TV settings: which input is on
+  lanterm tv status               check the TV settings: which input is on
 
 Options
-  --config FILE                   use this file, not ~/.config/towerview or /etc/towerview
+  --config FILE                   use this file, not ~/.config/lanterm or /etc/lanterm
   --demo                          made-up data; reads nothing on this host
   --services N                    with --demo: how many services
   --page N                        with --snapshot: which page
@@ -89,7 +89,7 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
             }
             "-h" | "--help" => a.words = vec!["help".into()],
             "-V" | "--version" => a.words = vec!["version".into()],
-            s if s.starts_with('-') => return Err(format!("unknown option {s}; see towerview --help")),
+            s if s.starts_with('-') => return Err(format!("unknown option {s}; see lanterm --help")),
             _ => a.words.push(arg),
         }
     }
@@ -100,7 +100,7 @@ fn main() -> ExitCode {
     match parse_args(std::env::args().skip(1)).and_then(run) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("towerview: {}", e.trim_end());
+            eprintln!("lanterm: {}", e.trim_end());
             ExitCode::FAILURE
         }
     }
@@ -112,9 +112,9 @@ fn run(a: Args) -> Result<(), String> {
     let load = || path.as_deref().map_or(Ok(Config::default()), Config::load);
     match words[..] {
         ["help"] => say_raw!("{HELP}"),
-        ["version"] => say!("towerview {}", env!("CARGO_PKG_VERSION")),
+        ["version"] => say!("lanterm {}", env!("CARGO_PKG_VERSION")),
         ["check"] => {
-            let p = path.as_ref().ok_or("there is no config file yet; towerview discover writes one")?;
+            let p = path.as_ref().ok_or("there is no config file yet; lanterm discover writes one")?;
             let c = Config::load(p)?;
             say!("{}: ok, {} services in {} groups", p.display(), c.service.len(), c.group.len());
         }
@@ -138,7 +138,7 @@ fn run(a: Args) -> Result<(), String> {
                 None => dashboard(&config, &a).map_err(|e| e.to_string())?,
             }
         }
-        _ => return Err(format!("unknown command \"{}\"; see towerview --help", words.join(" "))),
+        _ => return Err(format!("unknown command \"{}\"; see lanterm --help", words.join(" "))),
     }
     Ok(())
 }
@@ -250,8 +250,8 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
     let mut view = ui::View::new(config, theme.clone(), Local::now().fixed_offset());
     view.can_quit = can_quit;
     let mut term = console::enter(&theme)?;
-    let redraw = Duration::from_secs(1);
-    let mut drawn: Option<Instant> = None;
+    // The clock second on screen. Following the clock keeps the scrolling even.
+    let mut drawn: Option<i64> = None;
     let mut turned = Instant::now();
     let mut turn_after = Duration::from_secs(config.display.page_seconds);
     let mut pages = 1;
@@ -273,12 +273,13 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
             turned = Instant::now();
             turn_after = Duration::from_secs(config.display.page_seconds);
         }
-        if drawn.is_none_or(|t| t.elapsed() >= redraw) {
-            view.now = Local::now().fixed_offset();
+        let now = Local::now().fixed_offset();
+        if drawn != Some(now.timestamp()) {
+            view.now = now;
             let state = if a.demo { demo::state(Utc::now(), a.services) } else { shared.lock().clone() };
             term.draw(|f| pages = ui::draw(f, &state, &view))?;
             view.page %= pages;
-            drawn = Some(Instant::now());
+            drawn = Some(now.timestamp());
         }
         if !event::poll(Duration::from_millis(250))? {
             continue;
@@ -313,7 +314,7 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
             KeyCode::Char('r') => term = console::fresh()?,
             KeyCode::Char('s') if config.keys.root_shell && !a.demo => {
                 console::leave();
-                println!("\r\nroot shell: type exit to return to towerview\r\n");
+                println!("\r\nroot shell: type exit to return to Lanterm\r\n");
                 let _ = Command::new("su").args(["-l", "root"]).status();
                 term = console::enter(&theme)?;
             }

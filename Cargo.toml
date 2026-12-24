@@ -1,11 +1,11 @@
 [package]
-name = "towerview"
-version = "0.1.0"
+name = "lanterm"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.88"
 description = "Terminal dashboard that finds what runs on a Linux host and shows it on any screen."
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/Athreyas/towerview"
+repository = "https://github.com/Athreyas/lanterm"
 readme = "README.md"
 keywords = ["dashboard", "homelab", "monitoring", "tui", "proxmox"]
 categories = ["command-line-utilities", "visualization"]

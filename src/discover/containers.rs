@@ -113,7 +113,7 @@ fn parse(v: &Value, out: &mut Scan) {
             let port = p["PublicPort"].as_u64().or_else(|| p["host_port"].as_u64());
             out.ports.extend(port.and_then(|p| u16::try_from(p).ok()));
         }
-        if label("towerview.hide").as_deref() == Some("true") {
+        if label("lanterm.hide").as_deref() == Some("true") {
             continue;
         }
         let raw = clean(c["Names"][0].as_str().unwrap_or("").trim_start_matches('/'));
@@ -134,8 +134,8 @@ fn parse(v: &Value, out: &mut Scan) {
         let app = catalog::by_image(image);
         out.found.push(Found {
             id,
-            name: label("towerview.name").or(app.map(|a| a.name.to_string())).or(service).unwrap_or_else(|| raw.clone()),
-            group: label("towerview.group").or(app.map(|a| a.group.to_string())).or(project).unwrap_or_else(|| "Containers".into()),
+            name: label("lanterm.name").or(app.map(|a| a.name.to_string())).or(service).unwrap_or_else(|| raw.clone()),
+            group: label("lanterm.group").or(app.map(|a| a.group.to_string())).or(project).unwrap_or_else(|| "Containers".into()),
             status: status(c["State"].as_str().unwrap_or(""), c["Status"].as_str().unwrap_or("")),
             raw,
             ..Default::default()
@@ -157,8 +157,8 @@ mod tests {
        "Labels":{"com.docker.compose.project":"media","com.docker.compose.service":"player","com.docker.compose.container-number":"1"}},
       {"Names":["/odd"],"Image":"example/odd","State":"running","Status":"Up 3 minutes (unhealthy)","Ports":[],"Labels":{}},
       {"Names":["/named"],"Image":"example/x","State":"exited","Status":"Exited (0) 2 hours ago","Ports":null,
-       "Labels":{"towerview.name":"Nice\u001b[31m name","towerview.group":"Mine"}},
-      {"Names":["/secret"],"Image":"x","State":"running","Status":"Up","Ports":[],"Labels":{"towerview.hide":"true"}}
+       "Labels":{"lanterm.name":"Nice\u001b[31m name","lanterm.group":"Mine"}},
+      {"Names":["/secret"],"Image":"x","State":"running","Status":"Up","Ports":[],"Labels":{"lanterm.hide":"true"}}
     ]"#;
 
     #[test]

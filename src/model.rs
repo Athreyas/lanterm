@@ -111,6 +111,13 @@ pub struct Event {
     pub ok: bool,
 }
 
+/// A screen plugged into this host.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Screen {
+    Tv,
+    Monitor,
+}
+
 #[derive(Clone, Debug)]
 pub struct TvInput {
     pub key: char,
@@ -139,6 +146,9 @@ pub enum Models {
 pub struct State {
     pub title: String,
     pub subtitle: String,
+    /// This machine's own name, whatever the title says.
+    pub hostname: String,
+    pub screen: Option<Screen>,
     pub groups: Vec<Group>,
     /// When the services were last read.
     pub services_at: Option<DateTime<Utc>>,
@@ -151,7 +161,7 @@ pub struct State {
     /// Newest first.
     pub events: Vec<Event>,
     pub failed_units: Vec<String>,
-    /// What towerview could not see, and what would fix it.
+    /// What Lanterm could not see, and what would fix it.
     pub notes: Vec<String>,
     pub tv: Option<Tv>,
 }

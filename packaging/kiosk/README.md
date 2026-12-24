@@ -1,15 +1,15 @@
 # A TV or monitor on the host itself
 
-This shows towerview on the first text console, with no desktop and no browser.
+This shows Lanterm on the first text console, with no desktop and no browser.
 
-1. Create a user without a password whose login shell is towerview:
+1. Create a user without a password whose login shell is Lanterm:
 
    ```sh
-   echo /usr/local/bin/towerview >> /etc/shells
-   useradd --create-home --shell /usr/local/bin/towerview viewer
+   echo /usr/local/bin/lanterm >> /etc/shells
+   useradd --create-home --shell /usr/local/bin/lanterm viewer
    ```
 
-2. Write the config to `/etc/towerview/config.toml` with `towerview discover` as root. Set
+2. Write the config to `/etc/lanterm/config.toml` with `lanterm discover` as root. Set
    `quit = "remote"` under `[keys]`, so the TV has no quit key. (If someone quits, the console logs in again.)
 3. Copy `autologin.conf` to `/etc/systemd/system/getty@tty1.service.d/`.
 4. Run `systemctl daemon-reload && systemctl restart getty@tty1`.

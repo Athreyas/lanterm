@@ -1,4 +1,4 @@
-nimbus  ·  demo   1 DOWN                                       Thu 01 Jan  17:12
+nimbus  ·  demo   1 DOWN                             Lanterm   Thu 01 Jan  17:12
 cpu 33%   ram 45%   gpu 32%   root 33%   fast 66%   data 45%   guests 14/15
 ╭ ● core ─────────────────────────── 3 ╮╭ ● network ─────────────────── 1 down ╮
 │ ● Hypervisor       100% ■■■■■■■■■■■■ ││ ● Reverse proxy    100% ■■■■■■■■■■■■ │
@@ -21,4 +21,4 @@ cpu 33%   ram 45%   gpu 32%   root 33%   fast 66%   data 45%   guests 14/15
 │ ● Logs            99.8% ■■■■■■■■■■■■ ││ Web browser                 back 29m │
 │                                      ││ Image studio                back 37m │
 ╰──────────────────────────────────────╯╰──────────────────────────────────────╯
- arrows page 1/2    i 1 not visible    a tv: player               tv on nimbus
+ arrows page 1/2    i 1 not visible    a tv: player     TV connected to nimbus

@@ -1,5 +1,5 @@
-# towerview config. Edit freely: `towerview discover` only adds to the end of this file.
-# `towerview check` tells you if a key is wrong. Lines that start with "#:" are examples;
+# Lanterm config. Edit freely: `lanterm discover` only adds to the end of this file.
+# `lanterm check` tells you if a key is wrong. Lines that start with "#:" are examples;
 # remove the "#: " to use them.
 
 [display]
@@ -8,10 +8,11 @@ subtitle = "lab"
 glyphs = "unicode"     # "ascii" for a font without box and block characters
 colors = "auto"        # auto, truecolor, 256 or 16
 page_seconds = 10      # how long each page shows when the services need more than one
+screen = "auto"        # bottom right, "TV connected to <host>": auto, tv, monitor, or none to hide it
 
 [panels]
 order = ["host", "gpu", "storage", "guests"]   # leave one out to hide it; empty ones hide themselves
-attention = true       # what is down, and what recovered
+attention = true       # what is down, and what recovered; it scrolls
 recent = true          # recent activity
 
 [refresh]              # seconds
@@ -70,7 +71,7 @@ tasks = true           # backups, starts and stops under "recent"
 #: [tv]
 #: kind = "vizio"
 #: address = "192.0.2.10:7345"
-#: token_file = "/etc/towerview/tv.token"
+#: token_file = "/etc/lanterm/tv.token"
 #: fingerprint = ""
 #: [[tv.input]]
 #: key = "a"

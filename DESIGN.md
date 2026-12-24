@@ -1,6 +1,6 @@
-# towerview design: discovery and customizing
+# Lanterm design: discovery and customizing
 
-towerview is a terminal dashboard for one Linux host. Install it, run it, and it shows what runs
+Lanterm is a terminal dashboard for one Linux host. Install it, run it, and it shows what runs
 there. It works on a text console on a TV, in a terminal, or over SSH.
 
 ## What similar tools do
@@ -8,7 +8,7 @@ there. It works on a text console on a TV, in a terminal, or over SSH.
 | Tool | How it finds things | What we take from it |
 |---|---|---|
 | [Netdata](https://learn.netdata.cloud/docs/collecting-metrics/service-discovery/local-listening-processes) | Reads the kernel's listening sockets and matches them to about 100 curated rules. Reads Docker separately and skips host-network containers there. A setuid helper sees other users' processes. | Sockets plus a catalogue. No setuid helper. Its port-only rules can guess wrong, so we label a port-only match as a guess. |
-| [Homepage](https://gethomepage.dev/configs/docker/) | Container labels (`homepage.name`, `homepage.group`). Unlabelled containers stay invisible. | Optional `towerview.*` labels, but labels are never required. |
+| [Homepage](https://gethomepage.dev/configs/docker/) | Container labels (`homepage.name`, `homepage.group`). Unlabelled containers stay invisible. | Optional `lanterm.*` labels, but labels are never required. |
 | [Beszel](https://beszel.dev/guide/systemd) | Container socket and systemd over D-Bus. | The same two sources. |
 | [Glances](https://glances.readthedocs.io/en/latest/aoa/containers.html) | Docker and Podman sockets. | The same sockets. |
 
@@ -22,8 +22,8 @@ None of them writes a config file that a person can then own. That is the part w
 2. **This host only.** Discovery reads local files and sockets. The only network traffic it makes is
    to `127.0.0.1`, to recognise Uptime Kuma, Ollama and llama-swap on ports that are already
    listening. It never scans. Other hosts are contacted only if you write their address in the config.
-3. **No root needed.** Each source fails on its own, and towerview says what it could not see and
-   what would fix it: in `towerview discover`, and on screen with the `i` key.
+3. **No root needed.** Each source fails on its own, and Lanterm says what it could not see and
+   what would fix it: in `lanterm discover`, and on screen with the `i` key.
 
 ## Sources
 
@@ -51,16 +51,16 @@ A service is up, down, pending (starting, or unhealthy checks not finished) or u
 cannot be read, it is **unknown, not down**. A service that is in the config but no longer on the host
 is **down**: the config is the list of what you expect.
 
-Uptime Kuma supplies its own history. For the rest, towerview records one beat a minute and keeps
-hourly totals for 24 h in `$XDG_STATE_HOME/towerview/history.json`. Uptime covers the time towerview
+Uptime Kuma supplies its own history. For the rest, Lanterm records one beat a minute and keeps
+hourly totals for 24 h in `$XDG_STATE_HOME/lanterm/history.json`. Uptime covers the time Lanterm
 was watching, not the time before.
 
 ## Customizing
 
-towerview reads the first of: `--config FILE`, `$XDG_CONFIG_HOME/towerview/config.toml`
-(`~/.config` by default), `/etc/towerview/config.toml`. With no file it still runs, from live discovery.
+Lanterm reads the first of: `--config FILE`, `$XDG_CONFIG_HOME/lanterm/config.toml`
+(`~/.config` by default), `/etc/lanterm/config.toml`. With no file it still runs, from live discovery.
 
-`towerview discover` writes the file:
+`lanterm discover` writes the file:
 
 ```toml
 [[group]]            # order of groups = order on screen
@@ -92,14 +92,19 @@ Services are laid out as cells in a grid. The layout tries three lines per servi
 splits groups that are too tall across cells, and picks the roomiest version that fits, with whole
 groups before split ones. If none fits, it
 makes pages that turn by themselves (or with the arrow keys). On a small terminal the stat panels
-shrink to one line. Nothing is dropped without a page number or a "+N" that says so.
+shrink to one line. Nothing is dropped without a page number or a "+N" that says so, except under "needs
+attention": it scrolls one line every 2 seconds and comes round again, so every item gets its turn.
 
 Colours adapt: the Linux console gets its 16 slots repainted, and other terminals get true colour, 256
 or 16 colours, without changes to their own palette.
 
+The footer says whether a TV or a monitor is connected to the host. This comes from the screen's EDID in
+`/sys/class/drm`. EDID does not say "TV", so the name (a word "TV") or a diagonal of 100 cm or more
+decides. A `[tv]` table means a TV, and `display.screen` overrules both.
+
 ## TV input switching (optional)
 
-Vizio TVs use a self-signed certificate. towerview pins its SHA-256 fingerprint: `towerview tv
+Vizio TVs use a self-signed certificate. Lanterm pins its SHA-256 fingerprint: `lanterm tv
 fingerprint` shows it without sending the token, and you put it in the config. The certificate is
 checked during the TLS handshake, before any request. Without a pin, or with a different certificate,
 the token is not sent. Redirects are not followed.

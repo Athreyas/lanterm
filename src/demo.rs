@@ -1,4 +1,4 @@
-//! Made-up data that moves, for trying towerview, for screenshots and for tests.
+//! Made-up data that moves, for trying Lanterm, for screenshots and for tests.
 //! A pure function of the clock: no files, no network, no commands.
 
 use crate::model::*;
@@ -117,6 +117,8 @@ pub fn state(now: DateTime<Utc>, services: Option<usize>) -> State {
     State {
         title: "nimbus".into(),
         subtitle: "demo".into(),
+        hostname: "nimbus".into(),
+        screen: Some(Screen::Tv),
         groups,
         services_at: Some(now - Duration::seconds(now.timestamp().rem_euclid(15))),
         host: Host {

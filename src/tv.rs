@@ -17,7 +17,7 @@ type Fingerprint = [u8; 32];
 
 /// 64 hex digits, with or without colons.
 pub fn parse_fingerprint(s: &str) -> Result<Fingerprint, String> {
-    let bad = || "tv.fingerprint: use the 64 hex digits from `towerview tv fingerprint`".to_string();
+    let bad = || "tv.fingerprint: use the 64 hex digits from `lanterm tv fingerprint`".to_string();
     let hex: String = s.trim().trim_start_matches("sha256:").chars().filter(|c| *c != ':').collect();
     if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(bad());
@@ -121,7 +121,7 @@ const INPUT: &str = "/menu_native/dynamic/tv_settings/devices/current_input";
 
 fn call(tv: &Tv, body: Option<Value>) -> Result<Value, String> {
     if tv.fingerprint.is_empty() {
-        return Err("certificate not pinned; run towerview tv fingerprint".into());
+        return Err("certificate not pinned; run lanterm tv fingerprint".into());
     }
     let expect = parse_fingerprint(&tv.fingerprint)?;
     let (agent, pin) = agent(Some(expect))?;

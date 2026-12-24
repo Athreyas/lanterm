@@ -9,10 +9,10 @@ fail() { echo "FAIL: $1"; exit 1; }
 has() { grep -qF -- "$2" "$1" || { cat "$1"; fail "$3"; }; }
 hasnt() { if grep -qF -- "$2" "$1"; then cat "$1"; fail "$3"; fi; }
 
-sudo install -m 755 "$BIN" /usr/local/bin/towerview
+sudo install -m 755 "$BIN" /usr/local/bin/lanterm
 sudo useradd -m viewer
 # The checkout is in a home folder that this user cannot enter.
-sudo install -m 755 "$HERE/terminal.py" /usr/local/bin/towerview-terminal-test
+sudo install -m 755 "$HERE/terminal.py" /usr/local/bin/lanterm-terminal-test
 sudo tee /etc/systemd/system/demo-app.service >/dev/null <<U
 [Unit]
 Description=Demo app
@@ -35,48 +35,48 @@ AS="sudo -u viewer env -i HOME=/home/viewer PATH=$PATH"
 ROOT="sudo env -i HOME=/root PATH=$PATH"
 
 echo "== as an ordinary user"
-$AS towerview discover > user.txt
+$AS lanterm discover > user.txt
 cat user.txt
 has user.txt "unit:demo-app" "admin unit not found"
 has user.txt "limited  containers" "missing socket access not reported"
 has user.txt "limited  proxmox guests" "missing sudo rule not reported"
 hasnt user.txt "container:web-test" "container seen without access"
-C=/home/viewer/.config/towerview/config.toml
+C=/home/viewer/.config/lanterm/config.toml
 sudo test -f $C || fail "no config written"
-$AS towerview check
+$AS lanterm check
 
 echo "== edits survive"
 sudo sed -i 's/^name = "demo-app"/name = "My app"  # mine/' $C
 sudo cp $C before.toml
-echo 'viewer ALL=(root) NOPASSWD: /usr/sbin/pct list, /usr/sbin/qm list' | sudo tee /etc/sudoers.d/towerview >/dev/null
-$AS towerview discover > second.txt
+echo 'viewer ALL=(root) NOPASSWD: /usr/sbin/pct list, /usr/sbin/qm list' | sudo tee /etc/sudoers.d/lanterm >/dev/null
+$AS lanterm discover > second.txt
 has second.txt "guest:201" "guest not found with the sudo rule"
 sudo cat $C > after.toml
 sudo head -c "$(sudo stat -c %s before.toml)" $C | sudo cmp - before.toml || fail "an old byte changed"
 has after.toml 'name = "My app"  # mine' "edit lost"
 has after.toml 'id = "guest:202"' "stopped guest not added"
-$AS towerview discover | grep -q "Nothing new" || fail "third run was not quiet"
-$AS towerview --snapshot 160x45 > screen.txt
+$AS lanterm discover | grep -q "Nothing new" || fail "third run was not quiet"
+$AS lanterm --snapshot 160x45 > screen.txt
 cat screen.txt
 has screen.txt "My app" "edited name not on screen"
 has screen.txt "jellyfin" "guest not on screen"
 
 echo "== as root"
-$ROOT towerview discover --dry-run --config /tmp/none.toml > root.txt
+$ROOT lanterm discover --dry-run --config /tmp/none.toml > root.txt
 cat root.txt
 has root.txt "container:web-test" "container not found as root"
 hasnt root.txt "port:7080 " "published port listed twice"
 hasnt root.txt "port:7070 " "unit's port listed twice"
 [ ! -e /tmp/none.toml ] || fail "a dry run wrote a file"
 
-$ROOT towerview discover --dry-run --config /tmp/none.toml 2>pipe.txt | head -1 >/dev/null
+$ROOT lanterm discover --dry-run --config /tmp/none.toml 2>pipe.txt | head -1 >/dev/null
 [ ! -s pipe.txt ] || { cat pipe.txt; fail "noise when the reader leaves"; }
 
 echo "== a stopped service is down"
 sudo systemctl stop demo-app
-$AS towerview --snapshot 160x45 | grep -q "DOWN" || fail "stopped service is not down"
+$AS lanterm --snapshot 160x45 | grep -q "DOWN" || fail "stopped service is not down"
 
 echo "== the dashboard starts, draws and quits"
-$AS towerview-terminal-test towerview
-sudo test -s /home/viewer/.config/towerview/config.toml || fail "config gone"
+$AS lanterm-terminal-test lanterm
+sudo test -s /home/viewer/.config/lanterm/config.toml || fail "config gone"
 echo "ALL OK"

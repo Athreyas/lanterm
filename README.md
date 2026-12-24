@@ -1,37 +1,39 @@
-# towerview
+# Lanterm
 
 A terminal dashboard for one Linux host. It finds the containers, services, Proxmox guests, disks and
 GPUs by itself, and shows them on any screen: a TV on a text console, a terminal, or SSH.
+
+The name is *lantern* plus *terminal*: a terminal app that lights up your lab.
 
 ![The demo: host, GPU, storage and guest panels above groups of services with their history](docs/demo.png)
 
 ## Try it
 
 ```sh
-towerview --demo                  # made-up data, reads nothing on your machine
-towerview discover --dry-run      # what it finds here, and what it cannot see
-towerview                         # the dashboard
+lanterm --demo                  # made-up data, reads nothing on your machine
+lanterm discover --dry-run      # what it finds here, and what it cannot see
+lanterm                         # the dashboard
 ```
 
 ## Install
 
 You need Linux, a C compiler, and Rust 1.88 or newer to build it.
 
-From [crates.io](https://crates.io/crates/towerview):
+From [crates.io](https://crates.io/crates/lanterm):
 
 ```sh
-cargo install towerview
+cargo install lanterm
 ```
 
 This puts it in `~/.cargo/bin`. To use it as root or as another user, also run
-`sudo install -m 755 ~/.cargo/bin/towerview /usr/local/bin/`.
+`sudo install -m 755 ~/.cargo/bin/lanterm /usr/local/bin/`.
 
 From source:
 
 ```sh
-git clone https://github.com/Athreyas/towerview && cd towerview
+git clone https://github.com/Athreyas/lanterm && cd lanterm
 cargo build --release
-sudo install -m 755 target/release/towerview /usr/local/bin/
+sudo install -m 755 target/release/lanterm /usr/local/bin/
 ```
 
 For a host without Rust, build a static binary elsewhere: `cargo build --release --target
@@ -40,18 +42,18 @@ x86_64-unknown-linux-musl`. CI also builds one for x86-64 and one for ARM64 (see
 ## Make it yours
 
 ```sh
-towerview discover
+lanterm discover
 ```
 
-This writes `~/.config/towerview/config.toml` (as root: `/etc/towerview/config.toml`) with every service
+This writes `~/.config/lanterm/config.toml` (as root: `/etc/lanterm/config.toml`) with every service
 it found. Edit it to rename, hide, group and reorder services, and to choose panels, colours and refresh
-times. Each setting has a comment. Then run `towerview check`, and restart towerview to see the change.
+times. Each setting has a comment. Then run `lanterm check`, and restart Lanterm to see the change.
 
-Run `towerview discover` again whenever you like. **It only adds new services to the end and changes
+Run `lanterm discover` again whenever you like. **It only adds new services to the end and changes
 nothing that is already in the file.** The previous version is kept as `config.toml.bak`. To remove a
 service, set `hide = true`; if you delete its block, the next discovery adds it again.
 
-Containers can also name themselves with labels: `towerview.name`, `towerview.group`, `towerview.hide`.
+Containers can also name themselves with labels: `lanterm.name`, `lanterm.group`, `lanterm.hide`.
 
 ### What the colours mean
 
@@ -62,14 +64,14 @@ Containers can also name themselves with labels: `towerview.name`, `towerview.gr
 | yellow | starting, or being checked |
 | blue | paused or in maintenance |
 | grey, "off" | stopped, and `optional = true` or never seen running |
-| dark, "?" | the source could not be read, so towerview does not know |
+| dark, "?" | the source could not be read, so Lanterm does not know |
 
-Uptime covers the last 24 hours, but only the time towerview was running. Uptime Kuma monitors bring
+Uptime covers the last 24 hours, but only the time Lanterm was running. Uptime Kuma monitors bring
 their own history.
 
 ## Permissions
 
-towerview runs as an ordinary user and says what it could not see (press `i`, or run `discover`).
+Lanterm runs as an ordinary user and says what it could not see (press `i`, or run `discover`).
 It only reads, and only this host. It contacts other machines only if you write their address in the config.
 
 | To see | You need |
@@ -77,14 +79,14 @@ It only reads, and only this host. It contacts other machines only if you write 
 | systemd services, ports, host, disks, GPUs | nothing |
 | Docker or Podman containers | access to the socket. **The `docker` group is equal to root.** A safer way is a proxy that allows only `GET /containers`, set in `discovery.container_sockets` |
 | Proxmox names, stopped guests and tasks | the rule in [packaging/sudoers](packaging/sudoers) |
-| process names behind other users' ports | root, once: `sudo towerview discover` |
+| process names behind other users' ports | root, once: `sudo lanterm discover` |
 
 ## Keys
 
 | Key | |
 |---|---|
 | arrows, space | next or previous page, when there is more than one |
-| `i` | what towerview cannot see |
+| `i` | what Lanterm cannot see |
 | `r` | redraw |
 | `q` | quit (`keys.quit`) |
 | `s` | root shell. Off unless you set `keys.root_shell = true`; it asks for the root password |
@@ -92,21 +94,25 @@ It only reads, and only this host. It contacts other machines only if you write 
 
 ## TV
 
-towerview can switch the input of a Vizio SmartCast TV and show which one is on.
+Lanterm can switch the input of a Vizio SmartCast TV. The input that is on now is brighter in the footer.
 
-1. Pair with the TV to get a token, and put the token in a file that only towerview's user can read.
-2. Run `towerview tv fingerprint TV-ADDRESS:7345`. This sends nothing to the TV.
+1. Pair with the TV to get a token, and put the token in a file that only Lanterm's user can read.
+2. Run `lanterm tv fingerprint TV-ADDRESS:7345`. This sends nothing to the TV.
 3. Fill in `[tv]` in the config, with that fingerprint.
-4. Run `towerview tv status` to check it.
+4. Run `lanterm tv status` to check it.
 
-The TV's certificate is self-signed, so towerview accepts only the one with this fingerprint, and checks
+The TV's certificate is self-signed, so Lanterm accepts only the one with this fingerprint, and checks
 it before it sends the token. If the TV gets a new certificate, the footer says so and the token stays
 here; run step 2 again. A pin is as good as the moment you took it, and it cannot help if the maker put
 the same key in many TVs.
 
 ## On a TV
 
-See [packaging/kiosk](packaging/kiosk/README.md) to start towerview on a host's own screen.
+See [packaging/kiosk](packaging/kiosk/README.md) to start Lanterm on a host's own screen.
+
+The bottom right corner says "TV connected to" or "Monitor connected to" and the host's name. Lanterm
+tells them apart by the screen's name and size, and takes it for a TV if you filled in `[tv]`. If it is
+wrong, set `screen` under `[display]` to `tv`, `monitor` or `none`.
 
 ## Limits
 

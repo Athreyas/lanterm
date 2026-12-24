@@ -54,6 +54,11 @@ const ASCII: Symbols = Symbols {
     },
 };
 
+const NAME: &str = "Lanterm";
+
+/// Seconds per line in "needs attention".
+const SCROLL: i64 = 2;
+
 /// How to draw, as opposed to what.
 #[derive(Clone)]
 pub struct View {
@@ -302,7 +307,7 @@ impl Ui<'_> {
         let [up, down, pending, stopped, _] = self.counts();
         let (pill, paint) = self.pill();
         let inner = if r.height >= 3 {
-            let b = self.block();
+            let b = self.block().title(self.sp(format!(" {NAME} "), SUBTEXT));
             let i = b.inner(r);
             f.render_widget(b, r);
             i
@@ -345,8 +350,15 @@ impl Ui<'_> {
             f.render_widget(Paragraph::new(right).alignment(Alignment::Right), inner);
         }
         let x = (w.saturating_sub(mw)) / 2;
+        let mut end = lw;
         if x > lw + 2 && x + mw + 2 < w.saturating_sub(rw) {
             f.render_widget(Paragraph::new(mid), Rect { x: inner.x + x, width: mw, ..inner });
+            end = x + mw;
+        }
+        // Without a border to sit on, the name goes before the date, if there is room to spare.
+        let nw = NAME.len() as u16;
+        if r.height < 3 && end + nw + rw + 6 <= w {
+            f.render_widget(Paragraph::new(self.sp(NAME, SUBTEXT)), Rect { x: inner.x + w - rw - nw - 3, width: nw, ..inner });
         }
     }
 
@@ -700,6 +712,7 @@ impl Ui<'_> {
         items.into_iter().map(|(rank, _, name, when)| (rank < 2, name, when)).collect()
     }
 
+    /// The items move up one line at a time and come round again, so each one gets its turn in any height.
     fn draw_attention(&self, f: &mut Frame, r: Rect, items: &[(bool, String, String)]) {
         let bad = items.iter().filter(|i| i.0).count();
         let right = (bad > 0).then(|| (format!("{bad} now"), RED));
@@ -714,8 +727,13 @@ impl Ui<'_> {
             .collect();
         if lines.is_empty() {
             lines = vec![Line::from(self.sp("all quiet", GREEN)), Line::from(self.sp("nothing failed in recent checks", SUBTEXT))];
+        } else {
+            // At least one empty line shows where the list starts again.
+            let round = (lines.len() + 1).max(b.inner(r).height as usize);
+            lines.resize(round, Line::raw(""));
+            lines.rotate_left(self.v.now.timestamp().div_euclid(SCROLL).rem_euclid(round as i64) as usize);
         }
-        f.render_widget(Paragraph::new(self.capped(lines, r.height.saturating_sub(2) as usize)).block(b), r);
+        f.render_widget(Paragraph::new(lines).block(b), r);
     }
 
     /// One line of activity: as many events as fit, turning to the next few every 6 s.
@@ -762,8 +780,8 @@ impl Ui<'_> {
             lines.push(Line::from(vec![self.dot(YELLOW), self.sp(n.clone(), TEXT)]));
             lines.push(Line::raw(""));
         }
-        lines.push(Line::from(self.sp("Run `towerview discover --dry-run` for the full list. Press i to go back.", SUBTEXT)));
-        let b = self.panel("what towerview cannot see", YELLOW, None, r.width);
+        lines.push(Line::from(self.sp("Run `lanterm discover --dry-run` for the full list. Press i to go back.", SUBTEXT)));
+        let b = self.panel("what Lanterm cannot see", YELLOW, None, r.width);
         f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }).block(b), r);
     }
 
@@ -775,8 +793,11 @@ impl Ui<'_> {
         if !self.s.notes.is_empty() {
             keys.push(("i".into(), YELLOW, format!("{} not visible", self.s.notes.len())));
         }
+        // The input that is on now stands out.
+        let mut on = None;
         if let Some(tv) = &self.s.tv {
             keys.extend(tv.inputs.iter().map(|i| (i.key.to_string(), SKY, format!("tv: {}", i.label))));
+            on = tv.current.as_ref().map(|label| format!("tv: {label}"));
         }
         if self.v.root_shell {
             keys.push(("s".into(), MAUVE, "root shell".into()));
@@ -785,16 +806,20 @@ impl Ui<'_> {
         if self.v.can_quit {
             keys.push(("q".into(), PEACH, "quit".into()));
         }
-        let right = match &self.s.tv {
-            None => self.sp("", SUBTEXT),
-            Some(tv) => match (&tv.note, &tv.current) {
-                (Some((text, ok, at)), _) if (self.v.now.with_timezone(&Utc) - at).num_seconds() < 6 => {
-                    self.sp(format!("{text}  "), if *ok { GREEN } else { RED })
-                }
-                (_, Some(label)) => self.sp(format!("tv on {label}  "), SUBTEXT),
-                _ => self.sp("tv ?  ", SUBTEXT),
-            },
+        let note = self.s.tv.as_ref().and_then(|tv| tv.note.as_ref());
+        let right = match (note, self.s.screen) {
+            (Some((text, ok, at)), _) if (self.v.now.with_timezone(&Utc) - at).num_seconds() < 6 => {
+                self.sp(format!("{text}  "), if *ok { GREEN } else { RED })
+            }
+            (_, Some(screen)) => {
+                let kind = if screen == Screen::Tv { "TV" } else { "Monitor" };
+                self.sp(format!("{kind} connected to {}  ", cut(&self.s.hostname, 30)), SUBTEXT)
+            }
+            _ => self.sp("", SUBTEXT),
         };
+        // On a narrow screen the first key matters more.
+        let first = keys.first().map_or(0, |(k, _, text)| k.chars().count() + text.chars().count() + 1);
+        let right = if 1 + first + 2 + right.width() > r.width as usize { self.sp("", SUBTEXT) } else { right };
         // What does not fit is dropped from the end, so page and access hints stay longest.
         let mut spans = vec![Span::raw(" ")];
         let mut used = 1 + right.width();
@@ -804,7 +829,8 @@ impl Ui<'_> {
                 break;
             }
             used += len;
-            spans.extend([self.sp(k, p), self.sp(format!(" {text}    "), SUBTEXT)]);
+            let paint = if on.as_ref() == Some(&text) { TEXT } else { SUBTEXT };
+            spans.extend([self.sp(k, p), self.sp(format!(" {text}    "), paint)]);
         }
         f.render_widget(Paragraph::new(Line::from(spans)), r);
         if (right.width() as u16) < r.width {

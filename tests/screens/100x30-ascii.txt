@@ -1,4 +1,4 @@
-+--------------------------------------------------------------------------------------------------+
++ Lanterm -----------------------------------------------------------------------------------------+
 | nimbus  -  demo   1 DOWN        * 22 up   * 1 down   * 1 pending               Thu 01 Jan  17:12 |
 +--------------------------------------------------------------------------------------------------+
 cpu 33%   ram 45%   gpu 32%   root 33%   fast 66%   data 45%   guests 14/15
@@ -27,4 +27,4 @@ cpu 33%   ram 45%   gpu 32%   root 33%   fast 66%   data 45%   guests 14/15
 + * recent ------------------------------------------------------------------------------ 8 events +
 | * 17:00 Sign-in went down    * 16:43 Web browser is back    * 16:08 site: Add the winter photos  |
 +--------------------------------------------------------------------------------------------------+
- i 1 not visible    a tv: player    p tv: nimbus    r redraw    q quit                tv on nimbus
+ i 1 not visible    a tv: player    p tv: nimbus    r redraw    q quit      TV connected to nimbus

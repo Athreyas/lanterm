@@ -3,6 +3,26 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Version 0.2.0, the first one under the name Lanterm.
+
+### Changed
+
+- **The app has a new name.** The command, the crate, the container labels (`lanterm.name`,
+  `lanterm.group`, `lanterm.hide`) and the folders are now `lanterm`. It does not read the folders and
+  labels of 0.1.0. To keep your settings, copy your old config folder to `~/.config/lanterm` or
+  `/etc/lanterm`, and your old history folder to `~/.local/state/lanterm`. Then correct `token_file` if
+  you have a `[tv]` table.
+- "Needs attention" scrolls through its items all the time, so none is hidden behind a "+N more".
+- The bottom right corner says "TV connected to" or "Monitor connected to" and the host's own name. The
+  TV input that is on now is brighter among the keys.
+
+### Added
+
+- The app's name in the top banner.
+- `display.screen`: `auto`, `tv`, `monitor` or `none`.
+
 ## [0.1.0] - 2026-12-24
 
 The first version.
@@ -12,11 +32,11 @@ The first version.
 - Read-only discovery of one Linux host: Docker and Podman containers, systemd services, listening
   ports, Proxmox guests, Uptime Kuma monitors, disks, GPUs, and Ollama or llama-swap models. It works
   without root and says what it could not see.
-- `towerview discover` writes a config file to rename, hide, group and reorder services, and to choose
+- `lanterm discover` writes a config file to rename, hide, group and reorder services, and to choose
   panels, colours and refresh times. A later discovery only adds to it.
 - A dashboard that fits any terminal size and any number of services, with an ASCII mode.
 - `--demo` with made-up data, and `--snapshot` as text or SVG.
 - Input switching for Vizio SmartCast TVs, with a pinned certificate.
 - An optional root shell key, off by default.
 
-[0.1.0]: https://github.com/Athreyas/towerview/releases/tag/v0.1.0
+[0.1.0]: https://github.com/Athreyas/lanterm/releases/tag/v0.1.0

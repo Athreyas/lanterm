@@ -34,6 +34,17 @@ pub enum Glyphs {
     Ascii,
 }
 
+/// What the footer calls the screen that is plugged into this host.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ScreenSetting {
+    #[default]
+    Auto,
+    Tv,
+    Monitor,
+    None,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Display {
@@ -42,11 +53,19 @@ pub struct Display {
     pub glyphs: Glyphs,
     pub colors: Mode,
     pub page_seconds: u64,
+    pub screen: ScreenSetting,
 }
 
 impl Default for Display {
     fn default() -> Self {
-        Display { title: String::new(), subtitle: "lab".into(), glyphs: Glyphs::Unicode, colors: Mode::Auto, page_seconds: 10 }
+        Display {
+            title: String::new(),
+            subtitle: "lab".into(),
+            glyphs: Glyphs::Unicode,
+            colors: Mode::Auto,
+            page_seconds: 10,
+            screen: ScreenSetting::Auto,
+        }
     }
 }
 
@@ -351,11 +370,11 @@ impl Config {
     }
 }
 
-const SYSTEM: &str = "/etc/towerview/config.toml";
+const SYSTEM: &str = "/etc/lanterm/config.toml";
 
 fn user_path() -> Option<PathBuf> {
     let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    Some(var("XDG_CONFIG_HOME").or_else(|| Some(var("HOME")?.join(".config")))?.join("towerview/config.toml"))
+    Some(var("XDG_CONFIG_HOME").or_else(|| Some(var("HOME")?.join(".config")))?.join("lanterm/config.toml"))
 }
 
 /// The config in use, if there is one.
