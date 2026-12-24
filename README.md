@@ -3,6 +3,9 @@
 A terminal dashboard for one Linux host. It finds the containers, services, Proxmox guests, disks and
 GPUs by itself, and shows them on any screen: a TV on a text console, a terminal, or SSH.
 
+It is a TUI, so the whole lab view is not only for the TV: run `lanterm` in any terminal, or on any monitor
+connected to the machine.
+
 The name is *lantern* plus *terminal*: a terminal app that lights up your lab.
 
 ![The demo: host, GPU, storage and guest panels above groups of services with their history](docs/demo.png)
