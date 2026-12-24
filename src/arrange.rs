@@ -49,7 +49,10 @@ pub fn arrange(report: &Report, config: &Config, history: &mut History, now: Dat
         }
     }
     if config.discovery.show_new {
-        for f in report.found.iter().filter(|f| !listed.contains(f.id.as_str())) {
+        // Without root, the port of a listed service cannot be told from a new one. Once there is a
+        // list, a bare number is more likely that, so only `discover` offers it.
+        let bare = |f: &Found| f.nameless && !listed.is_empty();
+        for f in report.found.iter().filter(|f| !listed.contains(f.id.as_str()) && !bare(f)) {
             add(&f.id, None, Some(f));
         }
     }
@@ -111,6 +114,14 @@ mod tests {
         assert_eq!(g[0].accent, crate::theme::PINK);
         let g = run(&format!("[discovery]\nshow_new=false\n{c}"), &r, &mut History::default());
         assert_eq!(g.len(), 2);
+    }
+
+    #[test]
+    fn bare_ports_show_only_until_there_is_a_list() {
+        let port = Found { nameless: true, ..found("port:7070", Status::Up) };
+        let r = Report { found: vec![port, found("unit:a", Status::Up)], ..Default::default() };
+        assert_eq!(run("", &r, &mut History::default())[0].services.len(), 2);
+        assert_eq!(run("[[service]]\nid=\"unit:a\"", &r, &mut History::default())[0].services.len(), 1);
     }
 
     #[test]

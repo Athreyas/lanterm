@@ -125,13 +125,14 @@ pub fn scan(root: &Path, published: &HashSet<u16>, shown: &[Found], wanted: &Has
             group: app.map(|a| a.group).filter(|g| *g != catalog::PLUMBING).unwrap_or("Ports").to_string(),
             status: Status::Up,
             guess: app.is_some() && by_process.is_none(),
+            nameless: app.is_none() && process.is_none(),
             raw: format!("port {port}"),
             id,
             track: None,
         });
     }
     let seen = format!("{} not explained by another source; {quiet} local or temporary ones left out", found.len());
-    let nameless = found.iter().any(|f| f.guess || f.name.starts_with("port "));
+    let nameless = found.iter().any(|f| f.guess || f.nameless);
     let health = if complete || !nameless {
         Health::Seen(seen)
     } else {

@@ -99,7 +99,8 @@ See [packaging/kiosk](packaging/kiosk/README.md) to start towerview on a host's 
 ## Limits
 
 Linux with systemd. No Swarm, Kubernetes, LXD, Incus or libvirt; no load for Intel GPUs; one host per
-screen; no alerts. An app known only by its port gets a guessed name.
+screen; no alerts. An app known only by its port gets a guessed name, and
+without root a service's own port can be listed next to it the first time: set `hide = true`.
 
 ## Development
 

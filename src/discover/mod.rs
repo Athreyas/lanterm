@@ -22,6 +22,8 @@ pub struct Found {
     pub status: Status,
     /// The name comes from a port number alone.
     pub guess: bool,
+    /// Only a port number is known.
+    pub nameless: bool,
     /// What the source itself calls it; used to tell two services with one name apart.
     pub raw: String,
     /// History from the source, when it keeps its own.

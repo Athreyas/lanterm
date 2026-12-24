@@ -14,8 +14,9 @@ fn hex(c: Color, default: &str) -> String {
     }
 }
 
+/// Renderers collapse plain spaces, so they become no-break spaces.
 fn escape(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace(' ', "\u{a0}")
 }
 
 /// Expects a buffer drawn in true colour.
@@ -74,12 +75,16 @@ pub fn render(b: &Buffer) -> String {
                 }
                 _ if text.trim().is_empty() => {}
                 _ => {
+                    let lead = text.chars().take_while(|c| *c == ' ').count() as f64;
+                    let word = text.trim();
+                    let n = n - lead - text.chars().rev().take_while(|c| *c == ' ').count() as f64;
                     let _ = writeln!(
                         o,
-                        "<text x=\"{px:.1}\" y=\"{:.1}\" textLength=\"{:.1}\" fill=\"{fill}\">{}</text>",
+                        "<text x=\"{:.1}\" y=\"{:.1}\" textLength=\"{:.1}\" fill=\"{fill}\">{}</text>",
+                        px + lead * W,
                         py + 13.0,
                         n * W,
-                        escape(&text)
+                        escape(word)
                     );
                 }
             }

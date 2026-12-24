@@ -79,7 +79,8 @@ not there and leaves every existing byte as it was, including comments. It then 
 before it replaces the file, and keeps the previous version as `config.toml.bak`. If the file does not
 parse, discovery stops and changes nothing. To remove a service, set `hide = true`; a deleted block
 comes back at the next discovery. Services that are not in the file yet still show on the live screen,
-after the listed ones (`discovery.show_new = false` turns that off).
+after the listed ones (`discovery.show_new = false` turns that off). Bare port numbers are the exception:
+once there is a list, only `discover` offers them, because without root they are often a listed service's own port.
 
 Everything else (panels and their order, colours, refresh times, disks, network interface, Uptime Kuma,
 models, GitHub, TV) is a table in the same file with a comment for each key. An unknown key is an error
