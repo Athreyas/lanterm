@@ -125,7 +125,7 @@ impl History {
         let time = |t: i64| DateTime::from_timestamp(t, 0);
         let (up, all) = r.hours.iter().fold((0u64, 0u64), |a, h| (a.0 + h.1 as u64, a.1 + h.2 as u64));
         Track {
-            uptime: (all > 0).then(|| up as f64 / all as f64),
+            uptime: (all > 0).then_some(up as f64 / all as f64),
             beats: r.beats.iter().map(|b| b.1).collect(),
             since: r.bad_since.and_then(|(t, open)| Some((time(t)?, open))),
             last_bad: r.last_bad.filter(|t| r.last_seen - t < 86400).and_then(time),
