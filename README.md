@@ -17,7 +17,7 @@ towerview                         # the dashboard
 
 You need Linux, a C compiler, and Rust 1.88 or newer to build it.
 
-From crates.io:
+From [crates.io](https://crates.io/crates/towerview):
 
 ```sh
 cargo install towerview
