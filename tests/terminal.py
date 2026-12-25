@@ -49,4 +49,19 @@ assert b"\x1b[?1049l" in last, "did not leave the alternate screen"
 assert b"\x1b[?25h" in last, "cursor still hidden"
 _, status = os.waitpid(pid, 0)
 assert status == 0, "exit status %d" % status
+
+# As on a Linux console: the palette is painted, and put back when something stops the program.
+pid, fd = pty.fork()
+if pid == 0:
+    time.sleep(0.5)
+    os.environ["TERM"] = "linux"
+    os.execvp(sys.argv[1], sys.argv[1:])
+resize(fd, 160, 45)
+first = read(fd, 4)
+assert b"\x1b]P011111b" in first and first.count(b"\x1b]P") == 16, "palette not painted"
+assert b"38;2;" not in first and "\u2501".encode() in first, "not drawn for a console"
+os.kill(pid, signal.SIGTERM)
+last = read(fd, 2)
+assert b"\x1b]R" in last and b"\x1b[?25h" in last, "palette or cursor not put back: %r" % last[-200:]
+assert os.waitpid(pid, 0)[1] == 0, "bad exit after a signal"
 print("terminal: ok")

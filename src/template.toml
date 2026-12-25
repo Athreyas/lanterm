@@ -13,8 +13,8 @@ screen = "auto"        # bottom right, "TV connected to <host>": auto, tv, monit
 [panels]
 order = ["host", "gpu", "storage", "guests"]   # leave one out to hide it; guests are a line under host
 # These two are on the right, or under the services on a narrow screen.
-attention = true       # what is down, and what recovered; it rolls when there are several alerts
-recent = true          # what happened, newest first; it rolls when it does not all fit
+attention = true       # what is down, and what recovered; it rolls when several alerts do not fit
+recent = true          # what happened, newest first; one line each; it rolls when it does not all fit
 
 [refresh]              # seconds
 host = 3
@@ -79,8 +79,7 @@ tasks = true           # backups, starts and stops under "recent"
 #: input = "HDMI-1"
 #: label = "player"
 
-# Groups and services. Their order here is their order on screen.
-#   group:    name, color (a palette name or "#rrggbb"), hide, compact (one line per service; true by
-#             itself for a group with "storage" or "backup" in its name)
+# Groups and services. A column on screen keeps this order; a group may move to another column to fill it.
+#   group:    name, color (a palette name or "#rrggbb"), hide
 #   service:  id (do not change), name, group, hide, optional (may be stopped without being "down")
 # To remove a service, set hide = true. A deleted block comes back at the next discovery.

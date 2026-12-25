@@ -18,6 +18,8 @@ This shows Lanterm on the first text console, with no desktop and no browser.
 `CODESET="Uni3"`, `FONTFACE="TerminusBold"`, `FONTSIZE="12x24"`. That gives 160x45. If your font shows
 boxes or question marks, set `glyphs = "ascii"`.
 
+Lanterm paints the console's 16 colours itself. It knows the console by its device, so `TERM` does not matter.
+
 **NVIDIA.** The driver owns the console only with `options nvidia-drm modeset=1 fbdev=1` in
 `/etc/modprobe.d/`, followed by `update-initramfs -u` and a reboot.
 

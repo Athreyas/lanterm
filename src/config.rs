@@ -258,15 +258,6 @@ pub struct Group {
     pub color: String,
     #[serde(default)]
     pub hide: bool,
-    /// One line per service. Not set: see `compact`.
-    #[serde(default)]
-    pub compact: Option<bool>,
-}
-
-/// Storage and backups are many and dull, so they are short unless the config says otherwise.
-pub fn compact(group: &str) -> bool {
-    let name = group.to_lowercase();
-    name.contains("storage") || name.contains("backup")
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -367,7 +358,7 @@ impl Config {
             }
         }
         let env = |k: &str| std::env::var(k).unwrap_or_default();
-        Theme { palette, mode: self.display.colors.detect(&env("TERM"), &env("COLORTERM")) }
+        Theme { palette, mode: self.display.colors.detect(crate::console::own_vt().is_some(), &env("TERM"), &env("COLORTERM")) }
     }
 
     pub fn title(&self) -> String {

@@ -84,8 +84,11 @@ pub enum Mode {
 }
 
 impl Mode {
-    pub fn detect(self, term: &str, colorterm: &str) -> Mode {
+    /// `vt`: drawing on a Linux virtual console. Its 16 slots are all it has, whatever TERM or the config
+    /// says: the kernel turns 256 and true colours into the nearest of 8 hues, and pastels into white.
+    pub fn detect(self, vt: bool, term: &str, colorterm: &str) -> Mode {
         match self {
+            Mode::Auto | Mode::Truecolor | Mode::C256 if vt => Mode::Console,
             Mode::Auto if term == "linux" => Mode::Console,
             Mode::Auto if colorterm.contains("truecolor") || colorterm.contains("24bit") || term.contains("direct") => Mode::Truecolor,
             Mode::Auto if term.contains("256color") => Mode::C256,
@@ -203,11 +206,26 @@ mod tests {
 
     #[test]
     fn picks_a_mode_for_the_terminal() {
-        assert_eq!(Mode::Auto.detect("linux", ""), Mode::Console);
-        assert_eq!(Mode::Auto.detect("xterm-256color", ""), Mode::C256);
-        assert_eq!(Mode::Auto.detect("xterm-256color", "truecolor"), Mode::Truecolor);
-        assert_eq!(Mode::Auto.detect("vt220", ""), Mode::C16);
-        assert_eq!(Mode::C16.detect("linux", ""), Mode::C16);
+        assert_eq!(Mode::Auto.detect(false, "linux", ""), Mode::Console);
+        assert_eq!(Mode::Auto.detect(false, "xterm-256color", ""), Mode::C256);
+        assert_eq!(Mode::Auto.detect(false, "xterm-256color", "truecolor"), Mode::Truecolor);
+        assert_eq!(Mode::Auto.detect(false, "vt220", ""), Mode::C16);
+        assert_eq!(Mode::C16.detect(false, "linux", ""), Mode::C16);
+    }
+
+    #[test]
+    fn a_virtual_console_uses_its_slots_whatever_term_says() {
+        for term in ["linux", "xterm-256color", "vt220", ""] {
+            for colorterm in ["", "truecolor"] {
+                assert_eq!(Mode::Auto.detect(true, term, colorterm), Mode::Console);
+                assert_eq!(Mode::Truecolor.detect(true, term, colorterm), Mode::Console);
+            }
+        }
+        assert_eq!(Mode::C16.detect(true, "linux", ""), Mode::C16);
+        // Every slot keeps a colour of its own there.
+        let theme = Theme { mode: Mode::Console, ..Default::default() };
+        let colors: Vec<Color> = (0..16).map(|i| theme.color(Paint::Slot(i))).collect();
+        assert!(colors.iter().enumerate().all(|(i, c)| !colors[..i].contains(c)));
     }
 
     #[test]

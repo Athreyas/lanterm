@@ -1,0 +1,45 @@
+ ─ Lanterm ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ nimbus  ·  demo   1 DOWN                                       ● 22 up   ● 1 down   ● 1 pending                                     Thu 01 Jan  17:12   0s ago
+
+ host                      up 23d 5h   gpu                      Example 16   storage                               │ needs attention                      2 now
+ cpu   ━━━━━━━━━━━━━━━━━         33%   util  ━━━━━━━━━━━━━━━━━         32%   root  ━━━━━━━━━━━━━━━━ 33% of 94.0G   │ Sign-in                           down 12m
+ ram   ━━━━━━━━━━━━━━━━━ 28.6G/64.0G   vram  ━━━━━━━━━━━━━━━━━ 11.2G/16.0G   fast  ━━━━━━━━━━━━━━━━ 66% of  930G   │ Logs                               wait 1m
+ load  1.97  1.84  1.62   50°C         temp  58°C   36 W                     data  ━━━━━━━━━━━━━━━━ 45% of  7.3T   │ Web browser                       back 29m
+ guest 14/15   sandbox off             model example-9b                      net   ↓ 25M        ↑ 11M              │ Image studio                      back 37m
+                                                                                                                   │
+ core                                  ai                                    monitoring                            │ recent                                  28
+ ● Hypervisor                   100%   ● Language model               100%   ● Status page                  100%   │ ● 17:00  Sign-in went down
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │ ● 16:43  Web browser is back
+                                                                                                                   │ ● 16:08  site: Add the winter photos
+ ● Guests                       100%   ● Chat                         100%   ● Metrics                      100%   │ ● 10:22  backed up all guests · 10 days
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │ ● 10:17  started handbook (207)
+                                                                                                                   │ ● 31 Dec rebooted desktop (301)
+ ● Backups                      100%   ● Speech                       100%   ● Logs                        99.8%   │ ● 31 Dec site: Fix the menu on phones, an…
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │ ● 31 Dec created sandbox (302)
+                                                                                                                   │ ● 31 Dec started handbook (207)
+ network                      1 down   ● Image studio                98.9%   home                                  │ ● 31 Dec stopped notebooks (208)
+ ● Reverse proxy                100%     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   ● Film library                 100%   │ ● 30 Dec started tools (205)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                           ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │ ● 30 Dec stopped files (210)
+                                       ● Notebooks                    100%                                         │ ● 29 Dec backed up all guests
+ ● Name server                  100%     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   ● Smart home                   100%   │ ● 29 Dec started notebooks (208)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                           ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │ ● 29 Dec stopped chat (213)
+                                       storage                                                                     │ ● 28 Dec started files (210)
+ ● Certificates                 100%   ● File server                  100%   ● Web browser                 99.7%   │ ● 28 Dec stopped handbook (207)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │ ● 27 Dec started chat (213)
+                                                                                                                   │ ● 27 Dec stopped tools (205)
+ ● Sign-in                     95.2%   ● Shared folders               100%   tools                                 │ ● 26 Dec started handbook (207)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   ● Toolbox                      100%   │ ● 26 Dec stopped notebooks (208)
+                                                                               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │ ● 25 Dec started tools (205)
+                                       ● File browser                 100%                                         │ ● 25 Dec stopped files (210)
+                                         ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   ● Desktop                      100%   │ ● 24 Dec started notebooks (208)
+                                                                               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │ ● 24 Dec stopped chat (213)
+                                                                                                                   │ ● 23 Dec started files (210)
+                                                                             ● Handbook                     100%   │ ● 23 Dec stopped handbook (207)
+                                                                               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │ ● 22 Dec started chat (213)
+                                                                                                                   │
+                                                                                                                   │
+                                                                                                                   │
+                                                                                                                   │
+                                                                                                                   │
+                                                                                                                   │
+ i 1 not visible    a tv: player    p tv: nimbus    r redraw    q quit                                                                  TV connected to nimbus

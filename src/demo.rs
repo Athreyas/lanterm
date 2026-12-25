@@ -59,25 +59,30 @@ fn service(id: usize, name: String, now: DateTime<Utc>) -> Service {
     Service { id: format!("demo:{id}"), name, status, track }
 }
 
-/// The first `n` things that happened, newest first. After a few set ones come nightly backups.
+/// The first `n` things that happened, newest first. After a few set ones come nightly backups and restarts.
 fn events(now: DateTime<Utc>, n: usize) -> Vec<Event> {
     let set = [
         (12, Source::Host, "Sign-in went down", false),
         (29, Source::Host, "Web browser is back", true),
         (64, Source::Git, "site: Add the winter photos", true),
-        (410, Source::Host, "backed up files (210)", true),
-        (415, Source::Host, "backed up handbook (207)", true),
+        (410, Source::Host, "backed up all guests", true),
+        (415, Source::Host, "started handbook (207)", true),
         (1300, Source::Host, "rebooted desktop (301)", true),
         (1390, Source::Git, "site: Fix the menu on phones, and make the pictures load when they are needed", true),
         (1500, Source::Host, "created sandbox (302)", true),
     ];
-    let nightly = (0..).map(|i| {
-        let (guest, id) = [("files", 210), ("handbook", 207), ("notebooks", 208), ("chat", 213)][i % 4];
-        (1850 + 1440 * (i as i64 / 4) + 5 * (i as i64 % 4), Source::Host, format!("backed up {guest} ({id})"), i != 5)
+    let older = (0..).map(|i: usize| {
+        let (guest, id) = [("files", 210), ("handbook", 207), ("notebooks", 208), ("chat", 213), ("tools", 205)][i % 5];
+        let text = match i % 3 {
+            0 => "backed up all guests".to_string(),
+            1 => format!("started {guest} ({id})"),
+            _ => format!("stopped {guest} ({id})"),
+        };
+        (1850 + 1440 * (i as i64 / 3) + 5 * (i as i64 % 3), Source::Host, text, i != 6)
     });
     set.into_iter()
         .map(|(m, s, t, ok)| (m, s, t.to_string(), ok))
-        .chain(nightly)
+        .chain(older)
         .take(n)
         .map(|(m, source, text, ok)| Event { when: now - Duration::minutes(m), source, text, ok })
         .collect()
@@ -120,7 +125,6 @@ pub fn state(now: DateTime<Utc>, services: Option<usize>) -> State {
             let mut group = Group {
                 name: if round == 0 { name.into() } else { format!("{name} {}", round + 1) },
                 accent: ACCENTS[groups.len() % ACCENTS.len()],
-                compact: crate::config::compact(name),
                 services: Vec::new(),
             };
             for i in 0..count.min(total - id) {

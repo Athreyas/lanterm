@@ -850,6 +850,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "signal-hook",
  "tempfile",
  "toml",
  "ureq",

@@ -10,6 +10,7 @@ use ratatui::Terminal;
 use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 /// Like `println!`, but ends quietly when the reader has gone (`lanterm discover | head`).
@@ -265,7 +266,9 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
     let theme = config.theme();
     let mut view = ui::View::new(config, theme.clone(), Local::now().fixed_offset());
     view.can_quit = can_quit;
+    let stop = console::stop_flag()?;
     let mut term = console::enter(&theme)?;
+    let mut painted = Instant::now();
     // The clock second on screen. Following the clock keeps the scrolling even.
     let mut drawn: Option<i64> = None;
     let mut turned = Instant::now();
@@ -274,6 +277,9 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
     let mut visible = true;
 
     let result = loop {
+        if stop.load(Ordering::Relaxed) {
+            break Ok(());
+        }
         // Back from another VT: repaint the palette and everything else, so nothing is left over.
         if let Some(vt) = &own {
             let v = console::active_vt() == *vt;
@@ -281,6 +287,13 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
                 console::paint(&theme);
                 term = console::fresh()?;
                 drawn = None;
+            } else if v && painted.elapsed() >= Duration::from_secs(60) {
+                // Something else on the host may have reset the palette. Text on screen keeps its old colours,
+                // so write it again too.
+                console::paint(&theme);
+                term = console::empty()?;
+                drawn = None;
+                painted = Instant::now();
             }
             visible = v;
         }

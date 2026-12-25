@@ -2,8 +2,8 @@
 
 use chrono::DateTime;
 use lanterm::config::{Config, Glyphs};
-use lanterm::model::{Disk, Gpu, Models, Screen, State};
-use lanterm::theme::Theme;
+use lanterm::model::{Disk, Event, Gpu, Models, Screen, Source, State};
+use lanterm::theme::{Mode, Theme, GREEN, RED, SURFACE, YELLOW};
 use lanterm::{demo, svg, ui};
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
@@ -37,9 +37,15 @@ fn pictures() {
         ("40x15", "", None, 40, 15),
         ("240x67-many", "", Some(120), 240, 67),
         ("100x30-ascii", ascii, None, 100, 30),
+        ("160x45-console", "", None, 160, 45),
+        ("120x33-console", "", None, 120, 33),
     ];
     for (name, config, services, w, h) in cases {
-        let (got, _) = draw(&standard(services), &view(config), w, h);
+        let mut v = view(config);
+        if name.ends_with("console") {
+            v.theme.mode = Mode::Console;
+        }
+        let (got, _) = draw(&standard(services), &v, w, h);
         let path = format!("{}/tests/screens/{name}.txt", env!("CARGO_MANIFEST_DIR"));
         if std::env::var_os("UPDATE").is_some() {
             std::fs::create_dir_all(std::path::Path::new(&path).parent().unwrap()).unwrap();
@@ -155,15 +161,18 @@ fn right_side(s: &State, w: u16, h: u16, frames: usize) -> Vec<(Vec<String>, Vec
 const SIZES: [(u16, u16); 5] = [(160, 45), (120, 33), (100, 30), (80, 24), (240, 67)];
 
 #[test]
-fn attention_rolls_only_with_several_alerts() {
+fn attention_rolls_only_with_several_alerts_that_do_not_fit() {
     for (w, h) in SIZES {
         for alerts in [0, 1, 2, 24] {
             let f = right_side(&tuned(alerts, 3), w, h, 30);
             assert!(f[0].0[0].starts_with("needs attention"), "{:?}", f[0].0);
             let moves = f.windows(2).all(|f| f[0].0 != f[1].0);
             let still = f.windows(2).all(|f| f[0].0 == f[1].0);
-            assert!(if alerts > 1 { moves } else { still }, "{alerts} alerts at {w}x{h}");
+            assert!(if alerts > 2 && h < 60 { moves } else { still }, "{alerts} alerts at {w}x{h}");
             let shown = |t: &str| f.iter().any(|f| f.0.iter().any(|l| l.contains(t)));
+            // As high as what it says, with one empty line below, and at most half of the side.
+            let high = f[0].0.len();
+            assert!(high == alerts.max(1) + 2 || (alerts == 24 && high <= h as usize / 2 + 1), "{high} lines, {alerts} at {w}x{h}");
             match alerts {
                 0 => assert!(shown("all quiet")),
                 1 => assert!(shown("Hypervisor") && shown("1 now")),
@@ -184,25 +193,94 @@ fn attention_rolls_only_with_several_alerts() {
 #[test]
 fn recent_is_a_list_that_shows_everything() {
     for (w, h) in SIZES {
-        for (n, fits) in [(0, true), (2, true), (50, false)] {
+        for (n, fits) in [(0, true), (2, true), (50, h >= 45)] {
             let state = tuned(1, n);
             let f = right_side(&state, w, h, 120);
             assert_eq!(f.windows(2).all(|f| f[0].1 == f[1].1), fits, "{n} events at {w}x{h}");
             let seen: Vec<String> = f.iter().map(|f| f.1[1..].join(" ")).collect();
             for e in &state.events {
-                // Long ones are broken into lines, so look for the first words.
+                // Long ones are cut, so look for the first words.
                 let start: String = e.text.split(' ').take(2).collect::<Vec<_>>().join(" ");
                 assert!(seen.iter().any(|s| s.contains(&start)), "{start} at {w}x{h}");
             }
             assert!(n > 0 || seen[0].contains("nothing yet"));
         }
     }
-    // One line up at a time, newest first, and the whole of a long text.
-    let f = right_side(&tuned(0, 50), 160, 45, 3);
+    // One line up at a time, and newest first.
+    let f = right_side(&tuned(0, 50), 120, 33, 3);
     assert_eq!(f[0].1[2..12], f[1].1[1..11]);
     let all = right_side(&tuned(0, 8), 160, 45, 1)[0].1.join(" ");
-    let place = |t: &str| all.find(t).unwrap_or_else(|| panic!("{t}: {all}"));
-    assert!(place("Sign-in went down") < place("Web browser is back") && place("winter") < place("needed"));
+    assert!(all.find("Sign-in went down") < all.find("Web browser is back"), "{all}");
+}
+
+#[test]
+fn recent_has_one_line_each_and_folds_the_nightly_backups() {
+    let mut s = tuned(0, 0);
+    let at = DateTime::from_timestamp(demo::SNAPSHOT_AT, 0).unwrap();
+    let mut add = |days: i64, source, text: &str, ok| {
+        s.events.push(Event { when: at - chrono::Duration::days(days), source, text: text.into(), ok });
+    };
+    add(0, Source::Git, "site: Explain how the dashboard on the television gets its colours, and why that was hard", true);
+    for day in 1..=9 {
+        add(day, Source::Host, "backed up all guests", day != 4);
+        add(day, Source::Host, "started web (201)", true);
+    }
+    for (w, h) in SIZES {
+        // All of it, also where it rolls.
+        let frames = right_side(&s, w, h, 40);
+        let mut lines: Vec<&String> = frames.iter().flat_map(|f| &f.1[1..]).filter(|l| !l.is_empty()).collect();
+        lines.sort();
+        lines.dedup();
+        let count = |t: &str| lines.iter().filter(|l| l.contains(t)).count();
+        assert_eq!((count("site: Explain"), count("backed up"), count("started web")), (1, 2, 9), "{lines:#?}");
+        assert!(lines.iter().any(|l| l.contains("site: Explain") && l.ends_with('…')));
+        assert!(lines.iter().any(|l| l.contains("31 Dec backed up all") && (l.ends_with("· 8 days") || l.ends_with("· 8d"))), "{lines:#?}");
+        assert!(lines.iter().any(|l| l.contains("28 Dec backed up all") && !l.contains("·")), "the failed one stands alone");
+        assert_eq!(lines.len(), 12);
+    }
+}
+
+/// What a TV shows: a Linux console with its 16 slots and a Terminus font.
+#[test]
+fn the_console_has_thin_plain_bars_in_the_right_colours() {
+    let mut v = view("");
+    v.theme.mode = Mode::Console;
+    for (w, h) in [(160, 45), (120, 33)] {
+        let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
+        t.draw(|f| {
+            ui::draw(f, &standard(None), &v);
+        })
+        .unwrap();
+        let b = t.backend().buffer();
+        // Debian's console fonts have these and no part blocks. A full block would touch the next line.
+        let known = "─│━●·°↓↑…";
+        let mut used = std::collections::HashMap::new();
+        for c in b.content() {
+            assert!(c.symbol().is_ascii() || known.contains(c.symbol()), "{} is not in the font", c.symbol());
+            assert!(!matches!(c.fg, ratatui::style::Color::Rgb(..) | ratatui::style::Color::Indexed(_)), "{c:?}");
+            if c.symbol() == "━" {
+                *used.entry(c.fg).or_insert(0) += 1;
+            }
+        }
+        for paint in [GREEN, RED, YELLOW, SURFACE] {
+            assert!(used.contains_key(&v.theme.color(paint)), "{paint:?} at {w}x{h}");
+        }
+    }
+}
+
+#[test]
+fn bars_of_a_panel_have_the_same_length() {
+    for (w, h) in [(160, 45), (120, 33), (240, 67)] {
+        let text = draw(&standard(None), &view(""), w, h).0;
+        let bar = |label: &str| {
+            let l = text.lines().find(|l| l.contains(label)).unwrap_or_else(|| panic!("{label}\n{text}"));
+            let l = &l[l.find(label).unwrap()..];
+            let from = l.chars().position(|c| "█░".contains(c)).unwrap();
+            (from, l.chars().skip(from).take_while(|c| "█░".contains(*c)).count())
+        };
+        assert!(bar("cpu ") == bar("ram ") && bar("util ") == bar("vram "));
+        assert!(bar("root ") == bar("fast ") && bar("fast ") == bar("data "));
+    }
 }
 
 #[test]

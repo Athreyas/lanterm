@@ -7,18 +7,18 @@
  ● Backups          100% ■■■■■■■■■■■■■■■■■■■■■■■ │ Web browser         back 29m
                                                  │ Image studio        back 37m
  network                                  1 down │
- ● Reverse proxy    100% ■■■■■■■■■■■■■■■■■■■■■■■ │ recent                    37
- ● Name server      100% ■■■■■■■■■■■■■■■■■■■■■■■ │          (207)
- ● Certificates     100% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 28 Dec backed up notebooks
- ● Sign-in         95.2% ■■■■■■■■■■■■■■■■■■■■■■■ │          (208)
-                                                 │ ● 28 Dec backed up chat
- ai                                              │          (213)
- ● Language model   100% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 27 Dec backed up files
- ● Chat             100% ■■■■■■■■■■■■■■■■■■■■■■■ │          (210)
- ● Speech           100% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 27 Dec backed up handbook
- ● Image studio    98.9% ■■■■■■■■■■■■■■■■■■■■■■■ │          (207)
- ● Notebooks        100% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 27 Dec backed up notebooks
-                                                 │          (208)
-                                                 │ ● 27 Dec backed up chat
-                                                 │          (213)
+ ● Reverse proxy    100% ■■■■■■■■■■■■■■■■■■■■■■■ │ recent                    28
+ ● Name server      100% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 29 Dec stopped chat (213)
+ ● Certificates     100% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 28 Dec started files (210)
+ ● Sign-in         95.2% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 28 Dec stopped handbook (…
+                                                 │ ● 27 Dec started chat (213)
+ ai                                              │ ● 27 Dec stopped tools (205)
+ ● Language model   100% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 26 Dec started handbook (…
+ ● Chat             100% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 26 Dec stopped notebooks…
+ ● Speech           100% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 25 Dec started tools (205)
+ ● Image studio    98.9% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 25 Dec stopped files (210)
+ ● Notebooks        100% ■■■■■■■■■■■■■■■■■■■■■■■ │ ● 24 Dec started notebooks…
+                                                 │ ● 24 Dec stopped chat (213)
+                                                 │ ● 23 Dec started files (210)
+                                                 │ ● 23 Dec stopped handbook (…
  arrows page 1/2    i 1 not visible    a tv: player     TV connected to nimbus

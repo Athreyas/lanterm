@@ -17,11 +17,21 @@ Version 0.2.0, the first one under the name Lanterm.
 - A lighter screen without boxes. The right side is for "needs attention" and, below it, "recent".
 - "Recent" is a list instead of a line at the bottom. It keeps 50 events and rolls through all of them when
   they do not fit.
-- "Needs attention" stands still with one alert and rolls when there are several.
-- Services flow down columns. Groups about storage and backups take one line per service; `compact` under
-  `[[group]]` changes that for any group. Guests are one line under "host".
+  Each has one line, and the same backup on many days is one entry.
+- "Needs attention" is as high as its items. It stands still with one alert and rolls when several do not
+  fit.
+- Services flow down columns of about the same height, all in the same style. Guests are one line under
+  "host".
+- All bars of a panel have the same length.
 - The bottom right corner says "TV connected to" or "Monitor connected to" and the host's own name. The
   TV input that is on now is brighter among the keys.
+
+### Fixed
+
+- Colours on a Linux console when `TERM` does not say "linux". Nearly everything was white there.
+- Bars and history on a Linux console are thin lines, because its fonts show the blocks as squares, dots or
+  bars that merge.
+- The console gets its own palette back when a signal stops Lanterm.
 
 ### Added
 

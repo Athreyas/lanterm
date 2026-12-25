@@ -8,6 +8,7 @@ use ratatui::layout::Rect;
 use ratatui::{Terminal, TerminalOptions, Viewport};
 use std::io::{stdout, Stdout, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 pub type Screen = Terminal<CrosstermBackend<Stdout>>;
 
@@ -52,10 +53,14 @@ pub fn enter(theme: &Theme) -> std::io::Result<Screen> {
 /// answer comes. A screen that runs for months must not depend on that, so the size is fixed here
 /// and the caller starts afresh when `size` changes.
 pub fn fresh() -> std::io::Result<Screen> {
-    let mut out = stdout();
-    execute!(out, Clear(ClearType::All), cursor::Hide)?;
+    execute!(stdout(), Clear(ClearType::All), cursor::Hide)?;
+    empty()
+}
+
+/// Empty buffers without clearing, so the next frame writes every cell again and nothing flickers.
+pub fn empty() -> std::io::Result<Screen> {
     let (w, h) = size()?;
-    Terminal::with_options(CrosstermBackend::new(out), TerminalOptions { viewport: Viewport::Fixed(Rect::new(0, 0, w, h)) })
+    Terminal::with_options(CrosstermBackend::new(stdout()), TerminalOptions { viewport: Viewport::Fixed(Rect::new(0, 0, w, h)) })
 }
 
 pub fn leave() {
@@ -66,6 +71,15 @@ pub fn leave() {
         let _ = write!(out, "\x1b]R");
         let _ = out.flush();
     }
+}
+
+/// Becomes true when something asks us to stop, so the palette and the screen can be put back first.
+pub fn stop_flag() -> std::io::Result<Arc<AtomicBool>> {
+    let stop = Arc::new(AtomicBool::new(false));
+    for signal in [signal_hook::consts::SIGTERM, signal_hook::consts::SIGHUP, signal_hook::consts::SIGINT] {
+        signal_hook::flag::register(signal, stop.clone())?;
+    }
+    Ok(stop)
 }
 
 /// Put the terminal back before a panic message prints. Collector threads recover on their own,

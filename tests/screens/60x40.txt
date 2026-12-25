@@ -2,15 +2,15 @@
 nimbus  ·  demo   1 DOWN                   Thu 01 Jan  17:12
 
 host               up 23d 5h   gpu               Example 16
-cpu   ██████░░░░░░░░░░░  33%   util  █████░░░░░░░░░░░░  32%
+cpu   ███░░░░░░░         33%   util  ███░░░░░░░         32%
 ram   ████░░░░░░ 28.6G/64.0G   vram  ███████░░░ 11.2G/16.0G
 load  1.97   50°C              temp  58°C   36 W
 guest 14/15   sandbox off      model example-9b
 
 storage
-root  ██████░░░░░░░░░░░  33%
-fast  ███████████░░░░░░  66%
-data  ████████░░░░░░░░░  45%
+root  ██████░░░░░░░░░░░░ 33%
+fast  ████████████░░░░░░ 66%
+data  ████████░░░░░░░░░░ 45%
 net   ↓ 25M        ↑ 11M
 
 core                           ai
@@ -33,8 +33,8 @@ Sign-in                                             down 12m
 Logs                                                 wait 1m
 Web browser                                         back 29m
 
-recent                                                    37
-● 31 Dec backed up chat (213)
-● 30 Dec backed up files (210)
-● 30 Dec backed up handbook (207)
+recent                                                    28
+● 29 Dec stopped chat (213)
+● 28 Dec started files (210)
+● 28 Dec stopped handbook (207)
  arrows page 1/2    i 1 not visible TV connected to nimbus

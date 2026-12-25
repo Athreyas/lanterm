@@ -1,7 +1,8 @@
 //! The one screen, drawn from `State` alone.
 //!
 //! No bold anywhere: the Linux console shows bold as the bright palette slot, which would change
-//! the colour. The Unicode glyphs are those the Terminus console font has.
+//! the colour. The Unicode glyphs are those that Debian's console fonts have; these have no part blocks
+//! such as "▄".
 
 pub mod layout;
 
@@ -9,7 +10,7 @@ use crate::config::{Config, Glyphs, Panel};
 use crate::model::*;
 use crate::theme::*;
 use chrono::{DateTime, FixedOffset, Utc};
-use layout::{Plan, Size};
+use layout::Plan;
 use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Color, Style};
 use ratatui::symbols::border;
@@ -26,13 +27,18 @@ struct Symbols {
     up: &'static str,
     mid: &'static str,
     degree: &'static str,
+    /// Where a text was cut.
+    more: &'static str,
     border: border::Set<'static>,
 }
 
 const UNICODE: Symbols =
     Symbols {
-        dot: "●", beat: "■", full: "█", empty: "░", down: "↓", up: "↑", mid: "·", degree: "°C", border: border::ROUNDED
+        dot: "●", beat: "■", full: "█", empty: "░", down: "↓", up: "↑", mid: "·", degree: "°C", more: "…", border: border::ROUNDED
     };
+/// On the Linux console a full block fills its line, so bars on neighbouring lines merge; "░" is coarse dots;
+/// and "■" has gaps. The heavy line joins up and leaves space above and below.
+const CONSOLE: Symbols = Symbols { beat: "━", full: "━", empty: "━", ..UNICODE };
 const ASCII: Symbols = Symbols {
     dot: "*",
     beat: "=",
@@ -42,6 +48,7 @@ const ASCII: Symbols = Symbols {
     up: "out",
     mid: "-",
     degree: " C",
+    more: "..",
     border: border::Set {
         top_left: "+",
         top_right: "+",
@@ -120,37 +127,6 @@ fn fit(s: &str, n: usize) -> String {
     out + &" ".repeat(n - w)
 }
 
-/// Break at spaces, or inside a word that is longer than a line. At least one line.
-fn wrap(s: &str, width: usize) -> Vec<String> {
-    let width = width.max(2);
-    let mut out = vec![String::new()];
-    let mut used = 0;
-    for word in s.split(' ').filter(|w| !w.is_empty()) {
-        let len = Span::raw(word).width();
-        if used > 0 && used + 1 + len > width {
-            out.push(String::new());
-            used = 0;
-        } else if used > 0 {
-            if let Some(line) = out.last_mut() {
-                line.push(' ');
-            }
-            used += 1;
-        }
-        for c in word.chars() {
-            let cw = Span::raw(c.to_string()).width();
-            if used + cw > width {
-                out.push(String::new());
-                used = 0;
-            }
-            if let Some(line) = out.last_mut() {
-                line.push(c);
-            }
-            used += cw;
-        }
-    }
-    out
-}
-
 /// Column `i` of `n`, all equally wide.
 fn column(r: Rect, i: usize, n: usize) -> Rect {
     let width = (r.width + GAP) / n.max(1) as u16;
@@ -197,7 +173,11 @@ fn share(a: u64, b: u64) -> f64 {
 
 /// Returns the number of service pages.
 pub fn draw(f: &mut Frame, s: &State, v: &View) -> usize {
-    let g = if v.glyphs == Glyphs::Ascii { &ASCII } else { &UNICODE };
+    let g = match (v.glyphs, v.theme.mode) {
+        (Glyphs::Ascii, _) => &ASCII,
+        (_, Mode::Console) => &CONSOLE,
+        _ => &UNICODE,
+    };
     let ui = Ui { s, v, g };
     let area = f.area();
     f.render_widget(Block::new().style(Style::new().bg(ui.c(BG)).fg(ui.c(TEXT))), area);
@@ -256,6 +236,18 @@ pub fn draw(f: &mut Frame, s: &State, v: &View) -> usize {
     pages
 }
 
+struct Gauge {
+    label: String,
+    frac: f64,
+    value: String,
+    color: Paint,
+    hot_at: f64,
+}
+
+fn gauge(label: &str, frac: f64, value: String, color: Paint, hot_at: f64) -> Gauge {
+    Gauge { label: label.into(), frac, value, color, hot_at }
+}
+
 /// The stat panels that have something to show, and how they fit.
 struct Panels {
     list: Vec<Panel>,
@@ -307,17 +299,21 @@ impl Ui<'_> {
         f.render_widget(Paragraph::new(lines), r);
     }
 
-    /// Label, bar in its own colour (red only when high), value.
-    fn gauge(&self, label: &str, frac: f64, width: u16, value: String, color: Paint, hot_at: f64) -> Line<'static> {
-        let frac = if frac.is_finite() { frac.clamp(0.0, 1.0) } else { 0.0 };
-        let bar = (width as usize).saturating_sub(7 + value.chars().count());
-        let n = (frac * bar as f64).round() as usize;
-        Line::from(vec![
-            self.sp(fit(label, 5) + " ", SUBTEXT),
-            self.sp(self.g.full.repeat(n), if frac >= hot_at { RED } else { color }),
-            self.sp(self.g.empty.repeat(bar - n), SURFACE),
-            self.sp(format!(" {value}"), TEXT),
-        ])
+    /// Label, bar in its own colour (red only when high), value. All bars of a panel have the same length.
+    fn gauges(&self, width: u16, list: Vec<Gauge>) -> Vec<Line<'static>> {
+        let room = list.iter().map(|g| g.value.chars().count()).max().unwrap_or(0);
+        let bar = (width as usize).saturating_sub(7 + room);
+        let line = |g: Gauge| {
+            let frac = if g.frac.is_finite() { g.frac.clamp(0.0, 1.0) } else { 0.0 };
+            let n = (frac * bar as f64).round() as usize;
+            Line::from(vec![
+                self.sp(fit(&g.label, 5) + " ", SUBTEXT),
+                self.sp(self.g.full.repeat(n), if frac >= g.hot_at { RED } else { g.color }),
+                self.sp(self.g.empty.repeat(bar - n), SURFACE),
+                self.sp(format!(" {:>room$}", g.value), TEXT),
+            ])
+        };
+        list.into_iter().map(line).collect()
     }
 
     fn kv(&self, label: &str, value: impl Into<String>, color: Paint) -> Line<'static> {
@@ -502,11 +498,15 @@ impl Ui<'_> {
         if let Some((t, p)) = h.cpu_temp.map(|t| self.temp(t, 80.0)) {
             load.push_span(self.sp(format!("   {t}"), p));
         }
-        let mut lines = vec![
-            self.gauge("cpu", h.cpu_pct / 100.0, w, format!("{:>3.0}%", h.cpu_pct), BLUE, 0.9),
-            self.gauge("ram", share(h.mem_used, h.mem_total), w, format!("{}/{}", size(h.mem_used), size(h.mem_total)), MAUVE, 0.9),
-            load,
-        ];
+        let ram = format!("{}/{}", size(h.mem_used), size(h.mem_total));
+        let mut lines = self.gauges(
+            w,
+            vec![
+                gauge("cpu", h.cpu_pct / 100.0, format!("{:.0}%", h.cpu_pct), BLUE, 0.9),
+                gauge("ram", share(h.mem_used, h.mem_total), ram, MAUVE, 0.9),
+            ],
+        );
+        lines.push(load);
         lines.extend(self.guests(w).filter(|_| self.v.panels.contains(&Panel::Guests)));
         lines
     }
@@ -530,12 +530,9 @@ impl Ui<'_> {
         let vram = |g: &Gpu| format!("{}/{}", size(g.mem_used), size(g.mem_total));
         match &self.s.gpus[..] {
             [g] => {
-                if let Some(u) = g.util {
-                    lines.push(self.gauge("util", u / 100.0, w, format!("{u:>3.0}%"), GREEN, 0.97));
-                }
-                if g.mem_total > 0 {
-                    lines.push(self.gauge("vram", share(g.mem_used, g.mem_total), w, vram(g), TEAL, 0.97));
-                }
+                let util = g.util.map(|u| gauge("util", u / 100.0, format!("{u:.0}%"), GREEN, 0.97));
+                let used = (g.mem_total > 0).then(|| gauge("vram", share(g.mem_used, g.mem_total), vram(g), TEAL, 0.97));
+                lines.extend(self.gauges(w, util.into_iter().chain(used).collect()));
                 let watts = g.power.map(|p| format!("{p:.0} W"));
                 match (g.temp.map(|t| self.temp(t, 85.0)), watts) {
                     (Some((t, p)), w) => lines.push(self.kv("temp", format!("{t}   {}", w.unwrap_or_default()), p)),
@@ -543,10 +540,13 @@ impl Ui<'_> {
                     _ => {}
                 }
             }
-            many => lines.extend(many.iter().enumerate().map(|(i, g)| {
-                let value = format!("{:>3.0}%  {}", g.util.unwrap_or(0.0), vram(g));
-                self.gauge(&format!("gpu{i}"), g.util.unwrap_or(0.0) / 100.0, w, value, GREEN, 0.97)
-            })),
+            many => {
+                let one = |(i, g): (usize, &Gpu)| {
+                    let util = g.util.unwrap_or(0.0);
+                    gauge(&format!("gpu{i}"), util / 100.0, format!("{util:.0}%  {}", vram(g)), GREEN, 0.97)
+                };
+                lines.extend(self.gauges(w, many.iter().enumerate().map(one).collect()));
+            }
         }
         match &self.s.models {
             Models::Off => {}
@@ -564,10 +564,11 @@ impl Ui<'_> {
             .iter()
             .map(|d| {
                 let frac = share(d.used, d.size);
-                let value = if w < 30 { format!("{:>3.0}%", 100.0 * frac) } else { format!("{:>3.0}% of {}", 100.0 * frac, size(d.size)) };
-                self.gauge(&d.label, frac, w, value, PEACH, 0.9)
+                let value = if w < 30 { format!("{:.0}%", 100.0 * frac) } else { format!("{:.0}% of {:>5}", 100.0 * frac, size(d.size)) };
+                gauge(&d.label, frac, value, PEACH, 0.9)
             })
             .collect();
+        let disks = self.gauges(w, disks);
         let rate = if w < 36 { short_rate } else { rate };
         let net = self.s.host.net.as_ref().map(|n| {
             Line::from(vec![
@@ -623,7 +624,7 @@ impl Ui<'_> {
     }
 
     fn plan(&self, width: u16, height: u16) -> Plan {
-        let sizes: Vec<Size> = self.s.groups.iter().map(|g| Size { services: g.services.len(), compact: g.compact }).collect();
+        let sizes: Vec<usize> = self.s.groups.iter().map(|g| g.services.len()).collect();
         layout::plan(&sizes, layout::columns(width), height)
     }
 
@@ -639,24 +640,25 @@ impl Ui<'_> {
         }
         let plan = self.plan(r.width, r.height);
         let page = self.v.page % plan.pages.len();
+        // In one-line mode names get the room they need; the history takes what is left, equally long everywhere.
+        let names = self.s.groups.iter().flat_map(|g| &g.services).map(|s| Span::raw(s.name.as_str()).width());
+        let longest = names.max().unwrap_or(0).clamp(14, 24);
         for (i, cells) in plan.pages[page].iter().enumerate() {
             let area = column(r, i, layout::columns(r.width));
             let mut y = r.y;
             for c in cells {
-                self.group(f, Rect { y, height: c.height(), ..area }, c);
+                self.group(f, Rect { y, height: c.height(), ..area }, c, longest);
                 y += c.height() + 1;
             }
         }
         (page, plan.pages.len())
     }
 
-    fn group(&self, f: &mut Frame, r: Rect, c: &layout::Cell) {
+    fn group(&self, f: &mut Frame, r: Rect, c: &layout::Cell, longest: usize) {
         let g = &self.s.groups[c.group];
         let title = if c.parts > 1 { format!("{} {}/{}", g.name, c.part, c.parts) } else { g.name.clone() };
         let down = g.services.iter().filter(|s| s.status == Status::Down).count();
-        // In one-line mode names get the room they need; the history takes what is left.
         let shown = &g.services[c.from..c.to];
-        let longest = shown.iter().map(|s| Span::raw(s.name.as_str()).width()).max().unwrap_or(0).max(14);
         let lines = shown.iter().flat_map(|s| self.service(s, r.width as usize, c.density, longest)).collect();
         self.section(f, r, self.heading(&title, g.accent, (down > 0).then(|| (format!("{down} down"), RED)), r.width), lines);
     }
@@ -763,8 +765,8 @@ impl Ui<'_> {
         let mut low = r;
         if self.v.attention {
             let items = self.attention();
-            // Between a quarter and half of the side, so "recent" does not jump about with every alert.
-            let own = if self.v.recent { (items.len() as u16 + 1).clamp((r.height / 4).max(3), r.height / 2) } else { r.height };
+            // As high as its items, up to half of the side. "Recent" gets the rest.
+            let own = if self.v.recent { (items.len().max(1) as u16 + 1).min(r.height / 2) } else { r.height };
             self.draw_attention(f, Rect { height: own, ..r }, &items);
             low = Rect { y: r.y + own + 1, height: r.height.saturating_sub(own + 1), ..r };
         }
@@ -793,7 +795,7 @@ impl Ui<'_> {
         }
     }
 
-    /// One alert stands still. Two or more roll, so each gets its turn in any height.
+    /// Stands still when it all fits, and with one alert. Otherwise it rolls, so each gets its turn.
     fn draw_attention(&self, f: &mut Frame, r: Rect, items: &[(bool, String, String)]) {
         let bad = items.iter().filter(|i| i.0).count();
         let w = r.width as usize;
@@ -807,30 +809,53 @@ impl Ui<'_> {
         if lines.is_empty() {
             lines = vec![Line::from(self.sp("all quiet", GREEN))];
         }
-        let lines = if bad > 1 { self.roll(lines) } else { self.capped(lines, r.height.saturating_sub(1) as usize) };
+        let fits = lines.len() < r.height as usize;
+        let lines = if bad > 1 && !fits { self.roll(lines) } else { self.capped(lines, r.height.saturating_sub(1) as usize) };
         let right = (bad > 0).then(|| (format!("{bad} now"), RED));
         self.section(f, r, self.heading("needs attention", if bad > 0 { RED } else { YELLOW }, right, r.width), lines);
     }
 
-    /// Everything that happened, newest first. It rolls when it does not all fit.
+    /// Everything that happened, newest first, one line each. It rolls when it does not all fit.
     fn recent(&self, f: &mut Frame, r: Rect) {
-        let n = self.s.events.len();
-        let mut lines: Vec<Line> = Vec::new();
+        let day = |e: &Event| e.when.with_timezone(self.v.now.offset()).date_naive();
+        // The same backup night after night is one entry, at its newest date. Failed ones are never folded.
+        let routine = |e: &Event| e.ok && e.source == Source::Host && e.text.starts_with("backed up ");
+        let mut entries: Vec<Vec<&Event>> = Vec::new();
         for e in &self.s.events {
+            match entries.iter_mut().find(|n| routine(e) && routine(n[0]) && n[0].text == e.text) {
+                Some(n) => n.push(e),
+                None => entries.push(vec![e]),
+            }
+        }
+        let room = (r.width as usize).saturating_sub(9);
+        let mut lines: Vec<Line> = Vec::new();
+        for same in &entries {
+            let e = same[0];
             let when = e.when.with_timezone(self.v.now.offset());
-            let stamp = if when.date_naive() == self.v.now.date_naive() { when.format("%H:%M ") } else { when.format("%d %b") }.to_string();
+            let stamp = if day(e) == self.v.now.date_naive() { when.format("%H:%M ") } else { when.format("%d %b") }.to_string();
             let paint = match (e.source, e.ok) {
                 (_, false) => RED,
                 (Source::Git, _) => MAUVE,
                 _ => TEAL,
             };
-            for (i, text) in wrap(&e.text, (r.width as usize).saturating_sub(9)).into_iter().enumerate() {
-                let mut spans =
-                    if i == 0 { vec![self.dot(paint), self.sp(format!("{stamp} "), SUBTEXT)] } else { vec![Span::raw(" ".repeat(9))] };
-                spans.push(self.sp(text, TEXT));
-                lines.push(Line::from(spans));
-            }
+            let mut days: Vec<_> = same.iter().map(|e| day(e)).collect();
+            days.dedup();
+            let tight = Span::raw(e.text.as_str()).width() + 10 > room;
+            let times = match (same.len(), days.len()) {
+                (1, _) => String::new(),
+                (n, 1) => format!(" {} {n} times", self.g.mid),
+                (_, n) if tight => format!(" {} {n}d", self.g.mid),
+                (_, n) => format!(" {} {n} days", self.g.mid),
+            };
+            let text = self.shorten(&e.text, room.saturating_sub(times.chars().count()));
+            lines.push(Line::from(vec![
+                self.dot(paint),
+                self.sp(format!("{stamp} "), SUBTEXT),
+                self.sp(text, TEXT),
+                self.sp(times, SUBTEXT),
+            ]));
         }
+        let n = lines.len();
         if n == 0 {
             lines.push(Line::from(self.sp("nothing yet", SUBTEXT)));
         }
@@ -838,6 +863,15 @@ impl Ui<'_> {
             lines = self.roll(lines);
         }
         self.section(f, r, self.heading("recent", LAVENDER, (n > 0).then(|| (n.to_string(), SUBTEXT)), r.width), lines);
+    }
+
+    /// At most `n` columns, with a mark if something is missing.
+    fn shorten(&self, s: &str, n: usize) -> String {
+        if Span::raw(s).width() <= n {
+            return s.into();
+        }
+        let more = self.g.more.chars().count();
+        fit(s, n.saturating_sub(more)).trim_end().to_string() + &cut(self.g.more, n)
     }
 
     fn info(&self, f: &mut Frame, r: Rect) {
