@@ -37,15 +37,9 @@ fn pictures() {
         ("40x15", "", None, 40, 15),
         ("240x67-many", "", Some(120), 240, 67),
         ("100x30-ascii", ascii, None, 100, 30),
-        ("160x45-console", "", None, 160, 45),
-        ("120x33-console", "", None, 120, 33),
     ];
     for (name, config, services, w, h) in cases {
-        let mut v = view(config);
-        if name.ends_with("console") {
-            v.theme.mode = Mode::Console;
-        }
-        let (got, _) = draw(&standard(services), &v, w, h);
+        let (got, _) = draw(&standard(services), &view(config), w, h);
         let path = format!("{}/tests/screens/{name}.txt", env!("CARGO_MANIFEST_DIR"));
         if std::env::var_os("UPDATE").is_some() {
             std::fs::create_dir_all(std::path::Path::new(&path).parent().unwrap()).unwrap();
@@ -172,7 +166,10 @@ fn attention_rolls_only_with_several_alerts_that_do_not_fit() {
             let shown = |t: &str| f.iter().any(|f| f.0.iter().any(|l| l.contains(t)));
             // As high as what it says, with one empty line below, and at most half of the side.
             let high = f[0].0.len();
-            assert!(high == alerts.max(1) + 2 || (alerts == 24 && high <= h as usize / 2 + 1), "{high} lines, {alerts} at {w}x{h}");
+            assert!(
+                high == alerts.max(1) + 1 + if h >= 40 { 2 } else { 1 } || (alerts == 24 && high <= h as usize / 2 + 2),
+                "{high} lines, {alerts} at {w}x{h}"
+            );
             match alerts {
                 0 => assert!(shown("all quiet")),
                 1 => assert!(shown("Hypervisor") && shown("1 now")),
@@ -193,7 +190,7 @@ fn attention_rolls_only_with_several_alerts_that_do_not_fit() {
 #[test]
 fn recent_is_a_list_that_shows_everything() {
     for (w, h) in SIZES {
-        for (n, fits) in [(0, true), (2, true), (50, h >= 45)] {
+        for (n, fits) in [(0, true), (2, true), (50, h >= 60)] {
             let state = tuned(1, n);
             let f = right_side(&state, w, h, 120);
             assert_eq!(f.windows(2).all(|f| f[0].1 == f[1].1), fits, "{n} events at {w}x{h}");
@@ -242,7 +239,7 @@ fn recent_has_one_line_each_and_folds_the_nightly_backups() {
 
 /// What a TV shows: a Linux console with its 16 slots and a Terminus font.
 #[test]
-fn the_console_has_thin_plain_bars_in_the_right_colours() {
+fn the_console_has_only_its_own_glyphs_and_colours() {
     let mut v = view("");
     v.theme.mode = Mode::Console;
     for (w, h) in [(160, 45), (120, 33)] {
@@ -275,8 +272,8 @@ fn bars_of_a_panel_have_the_same_length() {
         let bar = |label: &str| {
             let l = text.lines().find(|l| l.contains(label)).unwrap_or_else(|| panic!("{label}\n{text}"));
             let l = &l[l.find(label).unwrap()..];
-            let from = l.chars().position(|c| "█░".contains(c)).unwrap();
-            (from, l.chars().skip(from).take_while(|c| "█░".contains(*c)).count())
+            let from = l.chars().position(|c| c == '━').unwrap();
+            (from, l.chars().skip(from).take_while(|c| *c == '━').count())
         };
         assert!(bar("cpu ") == bar("ram ") && bar("util ") == bar("vram "));
         assert!(bar("root ") == bar("fast ") && bar("fast ") == bar("data "));
@@ -289,7 +286,7 @@ fn no_boxes_and_the_right_side_has_only_two_sections() {
         let text = draw(&standard(None), &view(""), w, h).0;
         assert!(!text.contains(['╭', '╮', '╰', '╯']));
         let side = &right_side(&standard(None), w, h, 1)[0];
-        for other in ["storage", "guest ", "host", "gpu", "■"] {
+        for other in ["storage", "guest ", "host", "gpu", "━"] {
             assert!(!side.0.iter().chain(&side.1).any(|l| l.contains(other)), "{other} at {w}x{h}");
         }
         assert!(text.contains("guest") && text.contains("fast") && text.contains("root"));

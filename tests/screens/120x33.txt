@@ -2,32 +2,32 @@
  nimbus  ·  demo   1 DOWN                   ● 22 up   ● 1 down   ● 1 pending                 Thu 01 Jan  17:12   0s ago
 
  host             up 23d 5h   gpu             Example 16   storage                    │ needs attention           2 now
- cpu   ███░░░░░         33%   util  ███░░░░░         32%   root  █████░░░░░░░░░░░ 33% │ Sign-in                down 12m
- ram   ████░░░░ 28.6G/64.0G   vram  ██████░░ 11.2G/16.0G   fast  ███████████░░░░░ 66% │ Logs                    wait 1m
- load  1.97   50°C            temp  58°C   36 W            data  ███████░░░░░░░░░ 45% │ Web browser            back 29m
+ cpu   ━━━━━━━━         33%   util  ━━━━━━━━         32%   root  ━━━━━━━━━━━━━━━━ 33% │ Sign-in                down 12m
+ ram   ━━━━━━━━ 28.6G/64.0G   vram  ━━━━━━━━ 11.2G/16.0G   fast  ━━━━━━━━━━━━━━━━ 66% │ Logs                    wait 1m
+ load  1.97   50°C            temp  58°C   36 W            data  ━━━━━━━━━━━━━━━━ 45% │ Web browser            back 29m
  guest 14/15   sandbox off    model example-9b             net   ↓ 25M        ↑ 11M   │ Image studio           back 37m
                                                                                       │
  core                                       storage                                   │ recent                       28
- ● Hypervisor       100% ■■■■■■■■■■■■■■■■   ● File server      100% ■■■■■■■■■■■■■■■■  │ ● 29 Dec stopped chat (213)
- ● Guests           100% ■■■■■■■■■■■■■■■■   ● Shared folders   100% ■■■■■■■■■■■■■■■■  │ ● 28 Dec started files (210)
- ● Backups          100% ■■■■■■■■■■■■■■■■   ● File browser     100% ■■■■■■■■■■■■■■■■  │ ● 28 Dec stopped handbook (207)
+ ● Hypervisor       100% ━━━━━━━━━━━━━━━━   ● File server      100% ━━━━━━━━━━━━━━━━  │ ● 29 Dec stopped chat (213)
+ ● Guests           100% ━━━━━━━━━━━━━━━━   ● Shared folders   100% ━━━━━━━━━━━━━━━━  │ ● 28 Dec started files (210)
+ ● Backups          100% ━━━━━━━━━━━━━━━━   ● File browser     100% ━━━━━━━━━━━━━━━━  │ ● 28 Dec stopped handbook (207)
                                                                                       │ ● 27 Dec started chat (213)
- network                           1 down   monitoring                                │ ● 27 Dec stopped tools (205)
- ● Reverse proxy    100% ■■■■■■■■■■■■■■■■   ● Status page      100% ■■■■■■■■■■■■■■■■  │ ● 26 Dec started handbook (207)
- ● Name server      100% ■■■■■■■■■■■■■■■■   ● Metrics          100% ■■■■■■■■■■■■■■■■  │ ● 26 Dec stopped notebooks (20…
- ● Certificates     100% ■■■■■■■■■■■■■■■■   ● Logs            99.8% ■■■■■■■■■■■■■■■■  │ ● 25 Dec started tools (205)
- ● Sign-in         95.2% ■■■■■■■■■■■■■■■■                                             │ ● 25 Dec stopped files (210)
-                                            home                                      │ ● 24 Dec started notebooks (20…
- ai                                         ● Film library     100% ■■■■■■■■■■■■■■■■  │ ● 24 Dec stopped chat (213)
- ● Language model   100% ■■■■■■■■■■■■■■■■   ● Smart home       100% ■■■■■■■■■■■■■■■■  │ ● 23 Dec started files (210)
- ● Chat             100% ■■■■■■■■■■■■■■■■   ● Web browser     99.7% ■■■■■■■■■■■■■■■■  │ ● 23 Dec stopped handbook (207)
- ● Speech           100% ■■■■■■■■■■■■■■■■                                             │ ● 22 Dec started chat (213)
- ● Image studio    98.9% ■■■■■■■■■■■■■■■■   tools                                     │
- ● Notebooks        100% ■■■■■■■■■■■■■■■■   ● Toolbox          100% ■■■■■■■■■■■■■■■■  │ ● 17:00  Sign-in went down
-                                            ● Desktop          100% ■■■■■■■■■■■■■■■■  │ ● 16:43  Web browser is back
-                                            ● Handbook         100% ■■■■■■■■■■■■■■■■  │ ● 16:08  site: Add the winter…
-                                                                                      │ ● 10:22  backed up all g… · 10d
-                                                                                      │ ● 10:17  started handbook (207)
-                                                                                      │ ● 31 Dec rebooted desktop (301)
+                                                                                      │ ● 27 Dec stopped tools (205)
+ network                           1 down   monitoring                                │ ● 26 Dec started handbook (207)
+ ● Reverse proxy    100% ━━━━━━━━━━━━━━━━   ● Status page      100% ━━━━━━━━━━━━━━━━  │ ● 26 Dec stopped notebooks (20…
+ ● Name server      100% ━━━━━━━━━━━━━━━━   ● Metrics          100% ━━━━━━━━━━━━━━━━  │ ● 25 Dec started tools (205)
+ ● Certificates     100% ━━━━━━━━━━━━━━━━   ● Logs            99.8% ━━━━━━━━━━━━━━━━  │ ● 25 Dec stopped files (210)
+ ● Sign-in         95.2% ━━━━━━━━━━━━━━━━                                             │ ● 24 Dec started notebooks (20…
+                                                                                      │ ● 24 Dec stopped chat (213)
+                                            home                                      │ ● 23 Dec started files (210)
+ ai                                         ● Film library     100% ━━━━━━━━━━━━━━━━  │ ● 23 Dec stopped handbook (207)
+ ● Language model   100% ━━━━━━━━━━━━━━━━   ● Smart home       100% ━━━━━━━━━━━━━━━━  │ ● 22 Dec started chat (213)
+ ● Chat             100% ━━━━━━━━━━━━━━━━   ● Web browser     99.7% ━━━━━━━━━━━━━━━━  │
+ ● Speech           100% ━━━━━━━━━━━━━━━━                                             │ ● 17:00  Sign-in went down
+ ● Image studio    98.9% ━━━━━━━━━━━━━━━━                                             │ ● 16:43  Web browser is back
+ ● Notebooks        100% ━━━━━━━━━━━━━━━━   tools                                     │ ● 16:08  site: Add the winter…
+                                            ● Toolbox          100% ━━━━━━━━━━━━━━━━  │ ● 10:22  backed up all g… · 10d
+                                            ● Desktop          100% ━━━━━━━━━━━━━━━━  │ ● 10:17  started handbook (207)
+                                            ● Handbook         100% ━━━━━━━━━━━━━━━━  │ ● 31 Dec rebooted desktop (301)
                                                                                       │ ● 31 Dec site: Fix the menu on…
  i 1 not visible    a tv: player    p tv: nimbus    r redraw    q quit                          TV connected to nimbus

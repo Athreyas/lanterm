@@ -95,7 +95,7 @@ on a narrower screen both go under the services when there is room.
 Groups of services flow down the columns on the left, like text in a newspaper. The layout tries three
 lines per service, then two, then one, splits a group across columns only if it must, and picks the
 roomiest version that fits, the same for all groups. If whole groups fit, some may move to another column
-so that the columns are about equally high. If none fits, it makes pages that turn by themselves (or with
+so that the columns are about equally high. Groups stand up to three empty lines apart, services only one. If none fits, it makes pages that turn by themselves (or with
 the arrow keys). Guests are one line under "host". On a small terminal, or when they would cost
 a page of services, the stat panels shrink to one line.
 
@@ -111,8 +111,9 @@ or 16 colours, without changes to their own palette.
 A Linux virtual console is recognised by its device (`/dev/tty1`), not by `TERM`. The kernel accepts 256
 and true colours but reduces them to 8 hues, which turns this pastel palette into white. The palette is
 painted again every minute, in case something else reset it, and put back on exit or when a signal stops
-Lanterm. Debian's console fonts have no part blocks (`▄`), "■" leaves gaps, "░" is coarse dots and "█"
-fills its line. So bars and history are the heavy line "━" there, with the empty part in a dim colour.
+Lanterm. Bars and history are the heavy line "━" everywhere, with the empty part in a dim colour. Debian's
+console fonts have it. They have no part blocks (`▄`), "■" leaves gaps, "░" is coarse dots and "█" fills its
+line.
 
 The footer says whether a TV or a monitor is connected to the host. This comes from the screen's EDID in
 `/sys/class/drm`. EDID does not say "TV", so the name (a word "TV") or a diagonal of 100 cm or more

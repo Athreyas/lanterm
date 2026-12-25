@@ -22,15 +22,14 @@ Version 0.2.0, the first one under the name Lanterm.
   fit.
 - Services flow down columns of about the same height, all in the same style. Guests are one line under
   "host".
-- All bars of a panel have the same length.
+- Bars and history are thin lines. All bars of a panel have the same length.
+- More space between sections, on screens with 40 lines or more.
 - The bottom right corner says "TV connected to" or "Monitor connected to" and the host's own name. The
   TV input that is on now is brighter among the keys.
 
 ### Fixed
 
 - Colours on a Linux console when `TERM` does not say "linux". Nearly everything was white there.
-- Bars and history on a Linux console are thin lines, because its fonts show the blocks as squares, dots or
-  bars that merge.
 - The console gets its own palette back when a signal stops Lanterm.
 
 ### Added

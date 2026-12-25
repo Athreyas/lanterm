@@ -34,14 +34,14 @@ pub fn render(b: &Buffer) -> String {
         while x < cols {
             let first = &b[(x, y)];
             let (fg, bg) = (first.fg, first.bg);
-            // Blocks are drawn as shapes: fonts disagree about their size.
-            let shape = matches!(first.symbol(), "█" | "░" | "■" | "●");
+            // Lines and dots are drawn as shapes: fonts disagree about their size.
+            let shape = matches!(first.symbol(), "━" | "●");
             let symbol = first.symbol();
             let start = x;
             let mut text = String::new();
             while x < cols && b[(x, y)].fg == fg && b[(x, y)].bg == bg {
                 let s = b[(x, y)].symbol();
-                if if shape { s != symbol } else { matches!(s, "█" | "░" | "■" | "●") } {
+                if if shape { s != symbol } else { matches!(s, "━" | "●") } {
                     break;
                 }
                 text += s;
@@ -53,23 +53,9 @@ pub fn render(b: &Buffer) -> String {
                 let _ = writeln!(o, "<rect x=\"{px:.1}\" y=\"{py:.1}\" width=\"{:.1}\" height=\"{H}\" fill=\"{bgfill}\"/>", n * W);
             }
             match symbol {
-                "█" | "░" if shape => {
-                    let _ = writeln!(
-                        o,
-                        "<rect x=\"{px:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"13\" fill=\"{fill}\"{}/>",
-                        py + 2.0,
-                        n * W,
-                        if symbol == "░" { " opacity=\".45\"" } else { "" }
-                    );
+                "━" => {
+                    let _ = writeln!(o, "<rect x=\"{px:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"2\" fill=\"{fill}\"/>", py + 7.5, n * W);
                 }
-                "■" => (0..x - start).for_each(|i| {
-                    let _ = writeln!(
-                        o,
-                        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"6.8\" height=\"6.8\" fill=\"{fill}\"/>",
-                        px + i as f64 * W + 0.8,
-                        py + 5.0
-                    );
-                }),
                 "●" => {
                     let _ = writeln!(o, "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"3.4\" fill=\"{fill}\"/>", px + W / 2.0, py + 8.5);
                 }

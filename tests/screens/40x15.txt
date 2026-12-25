@@ -1,9 +1,9 @@
 nimbus   1 DOWN          Lanterm   17:12
 cpu 33%   ram 45%   gpu 32%   root 33%
 core
-● Hypervisor       100% ■■■■■■■■■■■■■■■■
-● Guests           100% ■■■■■■■■■■■■■■■■
-● Backups          100% ■■■■■■■■■■■■■■■■
+● Hypervisor       100% ━━━━━━━━━━━━━━━━
+● Guests           100% ━━━━━━━━━━━━━━━━
+● Backups          100% ━━━━━━━━━━━━━━━━
 
 
 

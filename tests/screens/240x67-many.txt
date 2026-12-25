@@ -1,67 +1,67 @@
  ─ Lanterm ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  nimbus  ·  demo   1 DOWN                                                                              ● 118 up   ● 1 down   ● 1 pending                                                                             Thu 01 Jan  17:12   0s ago
 
- host                                            up 23d 5h   gpu                                            Example 16   storage                                                     │ needs attention                                    2 now
- cpu   █████████████░░░░░░░░░░░░░░░░░░░░░░░░░░         33%   util  ████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░         32%   root  █████████████░░░░░░░░░░░░░░░░░░░░░░░░░ 33% of 94.0G   │ Sign-in                                         down 12m
- ram   █████████████████░░░░░░░░░░░░░░░░░░░░░░ 28.6G/64.0G   vram  ███████████████████████████░░░░░░░░░░░░ 11.2G/16.0G   fast  █████████████████████████░░░░░░░░░░░░░ 66% of  930G   │ Logs                                             wait 1m
- load  1.97  1.84  1.62   50°C                               temp  58°C   36 W                                           data  █████████████████░░░░░░░░░░░░░░░░░░░░░ 45% of  7.3T   │ Web browser                                     back 29m
- guest 14/15   sandbox off                                   model example-9b                                            net   ↓ 25.3 Mb/s  ↑ 11.5 Mb/s                              │ Image studio                                    back 37m
-                                                                                                                                                                                     │
- core                                         storage                                      home                                         storage 2                                    │ recent                                                28
- ● Hypervisor          100% ■■■■■■■■■■■■■■■   ● File server         100% ■■■■■■■■■■■■■■■   ● Film library        100% ■■■■■■■■■■■■■■■   ● File server 10      100% ■■■■■■■■■■■■■■■   │ ● 17:00  Sign-in went down
- ● Guests              100% ■■■■■■■■■■■■■■■   ● Shared folders      100% ■■■■■■■■■■■■■■■   ● Smart home          100% ■■■■■■■■■■■■■■■   ● Shared folders 11   100% ■■■■■■■■■■■■■■■   │ ● 16:43  Web browser is back
- ● Backups             100% ■■■■■■■■■■■■■■■   ● File browser        100% ■■■■■■■■■■■■■■■   ● Web browser        99.7% ■■■■■■■■■■■■■■■   ● File browser 12     100% ■■■■■■■■■■■■■■■   │ ● 16:08  site: Add the winter photos
-                                                                                                                                        ● File server 13      100% ■■■■■■■■■■■■■■■   │ ● 10:22  backed up all guests · 10 days
- network                             1 down   monitoring                                   tools                                        ● Shared folders 14   100% ■■■■■■■■■■■■■■■   │ ● 10:17  started handbook (207)
- ● Reverse proxy       100% ■■■■■■■■■■■■■■■   ● Status page         100% ■■■■■■■■■■■■■■■   ● Toolbox             100% ■■■■■■■■■■■■■■■   ● File browser 15     100% ■■■■■■■■■■■■■■■   │ ● 31 Dec rebooted desktop (301)
- ● Name server         100% ■■■■■■■■■■■■■■■   ● Metrics             100% ■■■■■■■■■■■■■■■   ● Desktop             100% ■■■■■■■■■■■■■■■   ● File server 16      100% ■■■■■■■■■■■■■■■   │ ● 31 Dec site: Fix the menu on phones, and make the pic…
- ● Certificates        100% ■■■■■■■■■■■■■■■   ● Logs               99.8% ■■■■■■■■■■■■■■■   ● Handbook            100% ■■■■■■■■■■■■■■■   ● Shared folders 17   100% ■■■■■■■■■■■■■■■   │ ● 31 Dec created sandbox (302)
- ● Sign-in            95.2% ■■■■■■■■■■■■■■■                                                                                             ● File browser 18     100% ■■■■■■■■■■■■■■■   │ ● 31 Dec started handbook (207)
-                                              network 2                                    ai 2                                         ● File server 19      100% ■■■■■■■■■■■■■■■   │ ● 31 Dec stopped notebooks (208)
- ai                                           ● Reverse proxy 10    100% ■■■■■■■■■■■■■■■   ● Language model 10   100% ■■■■■■■■■■■■■■■   ● Shared folders 20   100% ■■■■■■■■■■■■■■■   │ ● 30 Dec started tools (205)
- ● Language model      100% ■■■■■■■■■■■■■■■   ● Name server 11      100% ■■■■■■■■■■■■■■■   ● Chat 11             100% ■■■■■■■■■■■■■■■   ● File browser 21     100% ■■■■■■■■■■■■■■■   │ ● 30 Dec stopped files (210)
- ● Chat                100% ■■■■■■■■■■■■■■■   ● Certificates 12     100% ■■■■■■■■■■■■■■■   ● Speech 12           100% ■■■■■■■■■■■■■■■   ● File server 22      100% ■■■■■■■■■■■■■■■   │ ● 29 Dec backed up all guests
- ● Speech              100% ■■■■■■■■■■■■■■■   ● Sign-in 13          100% ■■■■■■■■■■■■■■■   ● Image studio 13     100% ■■■■■■■■■■■■■■■   ● Shared folders 23   100% ■■■■■■■■■■■■■■■   │ ● 29 Dec started notebooks (208)
- ● Image studio       98.9% ■■■■■■■■■■■■■■■   ● Reverse proxy 14    100% ■■■■■■■■■■■■■■■   ● Notebooks 14        100% ■■■■■■■■■■■■■■■   ● File browser 24     100% ■■■■■■■■■■■■■■■   │ ● 29 Dec stopped chat (213)
- ● Notebooks           100% ■■■■■■■■■■■■■■■   ● Name server 15      100% ■■■■■■■■■■■■■■■   ● Language model 15   100% ■■■■■■■■■■■■■■■   ● File server 25      100% ■■■■■■■■■■■■■■■   │ ● 28 Dec started files (210)
-                                              ● Certificates 16     100% ■■■■■■■■■■■■■■■   ● Chat 16             100% ■■■■■■■■■■■■■■■   ● Shared folders 26   100% ■■■■■■■■■■■■■■■   │ ● 28 Dec stopped handbook (207)
- core 2                                       ● Sign-in 17          100% ■■■■■■■■■■■■■■■   ● Speech 17           100% ■■■■■■■■■■■■■■■   ● File browser 27     100% ■■■■■■■■■■■■■■■   │ ● 27 Dec started chat (213)
- ● Hypervisor 10       100% ■■■■■■■■■■■■■■■   ● Reverse proxy 18    100% ■■■■■■■■■■■■■■■   ● Image studio 18     100% ■■■■■■■■■■■■■■■   ● File server 28      100% ■■■■■■■■■■■■■■■   │ ● 27 Dec stopped tools (205)
- ● Guests 11           100% ■■■■■■■■■■■■■■■   ● Name server 19      100% ■■■■■■■■■■■■■■■   ● Notebooks 19        100% ■■■■■■■■■■■■■■■                                                │ ● 26 Dec started handbook (207)
- ● Backups 12          100% ■■■■■■■■■■■■■■■   ● Certificates 20     100% ■■■■■■■■■■■■■■■   ● Language model 20   100% ■■■■■■■■■■■■■■■   monitoring 2                                 │ ● 26 Dec stopped notebooks (208)
- ● Hypervisor 13       100% ■■■■■■■■■■■■■■■   ● Sign-in 21          100% ■■■■■■■■■■■■■■■   ● Chat 21             100% ■■■■■■■■■■■■■■■   ● Status page 10      100% ■■■■■■■■■■■■■■■   │ ● 25 Dec started tools (205)
- ● Guests 14           100% ■■■■■■■■■■■■■■■   ● Reverse proxy 22    100% ■■■■■■■■■■■■■■■   ● Speech 22           100% ■■■■■■■■■■■■■■■   ● Metrics 11          100% ■■■■■■■■■■■■■■■   │ ● 25 Dec stopped files (210)
- ● Backups 15          100% ■■■■■■■■■■■■■■■   ● Name server 23      100% ■■■■■■■■■■■■■■■   ● Image studio 23     100% ■■■■■■■■■■■■■■■   ● Logs 12             100% ■■■■■■■■■■■■■■■   │ ● 24 Dec started notebooks (208)
- ● Hypervisor 16       100% ■■■■■■■■■■■■■■■   ● Certificates 24     100% ■■■■■■■■■■■■■■■   ● Notebooks 24        100% ■■■■■■■■■■■■■■■   ● Status page 13      100% ■■■■■■■■■■■■■■■   │ ● 24 Dec stopped chat (213)
- ● Guests 17           100% ■■■■■■■■■■■■■■■   ● Sign-in 25          100% ■■■■■■■■■■■■■■■   ● Language model 25   100% ■■■■■■■■■■■■■■■   ● Metrics 14          100% ■■■■■■■■■■■■■■■   │ ● 23 Dec started files (210)
- ● Backups 18          100% ■■■■■■■■■■■■■■■   ● Reverse proxy 26    100% ■■■■■■■■■■■■■■■   ● Chat 26             100% ■■■■■■■■■■■■■■■   ● Logs 15             100% ■■■■■■■■■■■■■■■   │ ● 23 Dec stopped handbook (207)
- ● Hypervisor 19       100% ■■■■■■■■■■■■■■■   ● Name server 27      100% ■■■■■■■■■■■■■■■   ● Speech 27           100% ■■■■■■■■■■■■■■■   ● Status page 16      100% ■■■■■■■■■■■■■■■   │ ● 22 Dec started chat (213)
- ● Guests 20           100% ■■■■■■■■■■■■■■■   ● Certificates 28     100% ■■■■■■■■■■■■■■■   ● Image studio 28     100% ■■■■■■■■■■■■■■■   ● Metrics 17          100% ■■■■■■■■■■■■■■■   │
- ● Backups 21          100% ■■■■■■■■■■■■■■■                                                                                             ● Logs 18             100% ■■■■■■■■■■■■■■■   │
- ● Hypervisor 22       100% ■■■■■■■■■■■■■■■   home 2                                                                                    ● Status page 19      100% ■■■■■■■■■■■■■■■   │
- ● Guests 23           100% ■■■■■■■■■■■■■■■   ● Film library 10     100% ■■■■■■■■■■■■■■■                                                ● Metrics 20          100% ■■■■■■■■■■■■■■■   │
- ● Backups 24          100% ■■■■■■■■■■■■■■■                                                                                             ● Logs 21             100% ■■■■■■■■■■■■■■■   │
- ● Hypervisor 25       100% ■■■■■■■■■■■■■■■                                                                                             ● Status page 22      100% ■■■■■■■■■■■■■■■   │
- ● Guests 26           100% ■■■■■■■■■■■■■■■                                                                                             ● Metrics 23          100% ■■■■■■■■■■■■■■■   │
- ● Backups 27          100% ■■■■■■■■■■■■■■■                                                                                             ● Logs 24             100% ■■■■■■■■■■■■■■■   │
- ● Hypervisor 28       100% ■■■■■■■■■■■■■■■                                                                                             ● Status page 25      100% ■■■■■■■■■■■■■■■   │
-                                                                                                                                        ● Metrics 26          100% ■■■■■■■■■■■■■■■   │
-                                                                                                                                        ● Logs 27             100% ■■■■■■■■■■■■■■■   │
-                                                                                                                                        ● Status page 28      100% ■■■■■■■■■■■■■■■   │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
-                                                                                                                                                                                     │
+ host                                          up 23d 5h     gpu                                          Example 16     storage                                                    │  needs attention                                    2 now
+ cpu   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━         33%     util  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━         32%     root  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 33% of 94.0G    │  Sign-in                                         down 12m
+ ram   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 28.6G/64.0G     vram  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 11.2G/16.0G     fast  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 66% of  930G    │  Logs                                             wait 1m
+ load  1.97  1.84  1.62   50°C                               temp  58°C   36 W                                           data  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45% of  7.3T    │  Web browser                                     back 29m
+ guest 14/15   sandbox off                                   model example-9b                                            net   ↓ 25.3 Mb/s  ↑ 11.5 Mb/s                             │  Image studio                                    back 37m
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+ core                                         ai                                           home                                         storage 2                                   │  recent                                                28
+ ● Hypervisor          100% ━━━━━━━━━━━━━     ● Language model      100% ━━━━━━━━━━━━━     ● Film library        100% ━━━━━━━━━━━━━     ● File server 10      100% ━━━━━━━━━━━━━    │  ● 17:00  Sign-in went down
+ ● Guests              100% ━━━━━━━━━━━━━     ● Chat                100% ━━━━━━━━━━━━━     ● Smart home          100% ━━━━━━━━━━━━━     ● Shared folders 11   100% ━━━━━━━━━━━━━    │  ● 16:43  Web browser is back
+ ● Backups             100% ━━━━━━━━━━━━━     ● Speech              100% ━━━━━━━━━━━━━     ● Web browser        99.7% ━━━━━━━━━━━━━     ● File browser 12     100% ━━━━━━━━━━━━━    │  ● 16:08  site: Add the winter photos
+                                              ● Image studio       98.9% ━━━━━━━━━━━━━                                                  ● File server 13      100% ━━━━━━━━━━━━━    │  ● 10:22  backed up all guests · 10 days
+                                              ● Notebooks           100% ━━━━━━━━━━━━━                                                  ● Shared folders 14   100% ━━━━━━━━━━━━━    │  ● 10:17  started handbook (207)
+                                                                                                                                        ● File browser 15     100% ━━━━━━━━━━━━━    │  ● 31 Dec rebooted desktop (301)
+ network                           1 down                                                  tools                                        ● File server 16      100% ━━━━━━━━━━━━━    │  ● 31 Dec site: Fix the menu on phones, and make the pic…
+ ● Reverse proxy       100% ━━━━━━━━━━━━━                                                  ● Toolbox             100% ━━━━━━━━━━━━━     ● Shared folders 17   100% ━━━━━━━━━━━━━    │  ● 31 Dec created sandbox (302)
+ ● Name server         100% ━━━━━━━━━━━━━     monitoring                                   ● Desktop             100% ━━━━━━━━━━━━━     ● File browser 18     100% ━━━━━━━━━━━━━    │  ● 31 Dec started handbook (207)
+ ● Certificates        100% ━━━━━━━━━━━━━     ● Status page         100% ━━━━━━━━━━━━━     ● Handbook            100% ━━━━━━━━━━━━━     ● File server 19      100% ━━━━━━━━━━━━━    │  ● 31 Dec stopped notebooks (208)
+ ● Sign-in            95.2% ━━━━━━━━━━━━━     ● Metrics             100% ━━━━━━━━━━━━━                                                  ● Shared folders 20   100% ━━━━━━━━━━━━━    │  ● 30 Dec started tools (205)
+                                              ● Logs               99.8% ━━━━━━━━━━━━━                                                  ● File browser 21     100% ━━━━━━━━━━━━━    │  ● 30 Dec stopped files (210)
+                                                                                                                                        ● File server 22      100% ━━━━━━━━━━━━━    │  ● 29 Dec backed up all guests
+                                                                                           ai 2                                         ● Shared folders 23   100% ━━━━━━━━━━━━━    │  ● 29 Dec started notebooks (208)
+ storage                                                                                   ● Language model 10   100% ━━━━━━━━━━━━━     ● File browser 24     100% ━━━━━━━━━━━━━    │  ● 29 Dec stopped chat (213)
+ ● File server         100% ━━━━━━━━━━━━━     network 2                                    ● Chat 11             100% ━━━━━━━━━━━━━     ● File server 25      100% ━━━━━━━━━━━━━    │  ● 28 Dec started files (210)
+ ● Shared folders      100% ━━━━━━━━━━━━━     ● Reverse proxy 10    100% ━━━━━━━━━━━━━     ● Speech 12           100% ━━━━━━━━━━━━━     ● Shared folders 26   100% ━━━━━━━━━━━━━    │  ● 28 Dec stopped handbook (207)
+ ● File browser        100% ━━━━━━━━━━━━━     ● Name server 11      100% ━━━━━━━━━━━━━     ● Image studio 13     100% ━━━━━━━━━━━━━     ● File browser 27     100% ━━━━━━━━━━━━━    │  ● 27 Dec started chat (213)
+                                              ● Certificates 12     100% ━━━━━━━━━━━━━     ● Notebooks 14        100% ━━━━━━━━━━━━━     ● File server 28      100% ━━━━━━━━━━━━━    │  ● 27 Dec stopped tools (205)
+                                              ● Sign-in 13          100% ━━━━━━━━━━━━━     ● Language model 15   100% ━━━━━━━━━━━━━                                                 │  ● 26 Dec started handbook (207)
+                                              ● Reverse proxy 14    100% ━━━━━━━━━━━━━     ● Chat 16             100% ━━━━━━━━━━━━━                                                 │  ● 26 Dec stopped notebooks (208)
+ core 2                                       ● Name server 15      100% ━━━━━━━━━━━━━     ● Speech 17           100% ━━━━━━━━━━━━━                                                 │  ● 25 Dec started tools (205)
+ ● Hypervisor 10       100% ━━━━━━━━━━━━━     ● Certificates 16     100% ━━━━━━━━━━━━━     ● Image studio 18     100% ━━━━━━━━━━━━━     monitoring 2                                │  ● 25 Dec stopped files (210)
+ ● Guests 11           100% ━━━━━━━━━━━━━     ● Sign-in 17          100% ━━━━━━━━━━━━━     ● Notebooks 19        100% ━━━━━━━━━━━━━     ● Status page 10      100% ━━━━━━━━━━━━━    │  ● 24 Dec started notebooks (208)
+ ● Backups 12          100% ━━━━━━━━━━━━━     ● Reverse proxy 18    100% ━━━━━━━━━━━━━     ● Language model 20   100% ━━━━━━━━━━━━━     ● Metrics 11          100% ━━━━━━━━━━━━━    │  ● 24 Dec stopped chat (213)
+ ● Hypervisor 13       100% ━━━━━━━━━━━━━     ● Name server 19      100% ━━━━━━━━━━━━━     ● Chat 21             100% ━━━━━━━━━━━━━     ● Logs 12             100% ━━━━━━━━━━━━━    │  ● 23 Dec started files (210)
+ ● Guests 14           100% ━━━━━━━━━━━━━     ● Certificates 20     100% ━━━━━━━━━━━━━     ● Speech 22           100% ━━━━━━━━━━━━━     ● Status page 13      100% ━━━━━━━━━━━━━    │  ● 23 Dec stopped handbook (207)
+ ● Backups 15          100% ━━━━━━━━━━━━━     ● Sign-in 21          100% ━━━━━━━━━━━━━     ● Image studio 23     100% ━━━━━━━━━━━━━     ● Metrics 14          100% ━━━━━━━━━━━━━    │  ● 22 Dec started chat (213)
+ ● Hypervisor 16       100% ━━━━━━━━━━━━━     ● Reverse proxy 22    100% ━━━━━━━━━━━━━     ● Notebooks 24        100% ━━━━━━━━━━━━━     ● Logs 15             100% ━━━━━━━━━━━━━    │
+ ● Guests 17           100% ━━━━━━━━━━━━━     ● Name server 23      100% ━━━━━━━━━━━━━     ● Language model 25   100% ━━━━━━━━━━━━━     ● Status page 16      100% ━━━━━━━━━━━━━    │
+ ● Backups 18          100% ━━━━━━━━━━━━━     ● Certificates 24     100% ━━━━━━━━━━━━━     ● Chat 26             100% ━━━━━━━━━━━━━     ● Metrics 17          100% ━━━━━━━━━━━━━    │
+ ● Hypervisor 19       100% ━━━━━━━━━━━━━     ● Sign-in 25          100% ━━━━━━━━━━━━━     ● Speech 27           100% ━━━━━━━━━━━━━     ● Logs 18             100% ━━━━━━━━━━━━━    │
+ ● Guests 20           100% ━━━━━━━━━━━━━     ● Reverse proxy 26    100% ━━━━━━━━━━━━━     ● Image studio 28     100% ━━━━━━━━━━━━━     ● Status page 19      100% ━━━━━━━━━━━━━    │
+ ● Backups 21          100% ━━━━━━━━━━━━━     ● Name server 27      100% ━━━━━━━━━━━━━                                                  ● Metrics 20          100% ━━━━━━━━━━━━━    │
+ ● Hypervisor 22       100% ━━━━━━━━━━━━━     ● Certificates 28     100% ━━━━━━━━━━━━━                                                  ● Logs 21             100% ━━━━━━━━━━━━━    │
+ ● Guests 23           100% ━━━━━━━━━━━━━                                                                                               ● Status page 22      100% ━━━━━━━━━━━━━    │
+ ● Backups 24          100% ━━━━━━━━━━━━━                                                  home 2                                       ● Metrics 23          100% ━━━━━━━━━━━━━    │
+ ● Hypervisor 25       100% ━━━━━━━━━━━━━                                                  ● Film library 10     100% ━━━━━━━━━━━━━     ● Logs 24             100% ━━━━━━━━━━━━━    │
+ ● Guests 26           100% ━━━━━━━━━━━━━                                                                                               ● Status page 25      100% ━━━━━━━━━━━━━    │
+ ● Backups 27          100% ━━━━━━━━━━━━━                                                                                               ● Metrics 26          100% ━━━━━━━━━━━━━    │
+ ● Hypervisor 28       100% ━━━━━━━━━━━━━                                                                                               ● Logs 27             100% ━━━━━━━━━━━━━    │
+                                                                                                                                        ● Status page 28      100% ━━━━━━━━━━━━━    │
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+                                                                                                                                                                                    │
+
  i 1 not visible    a tv: player    p tv: nimbus    r redraw    q quit                                                                                                                                                  TV connected to nimbus

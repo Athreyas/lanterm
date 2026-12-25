@@ -8,23 +8,23 @@
  * Guests           100% ========   * Shared folders   100% ======== | Logs                 wait 1m
  * Backups          100% ========   * File browser     100% ======== | Web browser         back 29m
                                                                      | Image studio        back 37m
- network                   1 down   monitoring                       |
- * Reverse proxy    100% ========   * Status page      100% ======== | recent                    28
- * Name server      100% ========   * Metrics          100% ======== | * 29 Dec stopped chat (213)
- * Certificates     100% ========   * Logs            99.8% ======== | * 28 Dec started files (210)
- * Sign-in         95.2% ========                                    | * 28 Dec stopped handbook..
-                                    home                             | * 27 Dec started chat (213)
- ai                                 * Film library     100% ======== | * 27 Dec stopped tools (205)
- * Language model   100% ========   * Smart home       100% ======== | * 26 Dec started handbook..
- * Chat             100% ========   * Web browser     99.7% ======== | * 26 Dec stopped notebooks..
- * Speech           100% ========                                    | * 25 Dec started tools (205)
- * Image studio    98.9% ========   tools                            | * 25 Dec stopped files (210)
- * Notebooks        100% ========   * Toolbox          100% ======== | * 24 Dec started notebooks..
-                                    * Desktop          100% ======== | * 24 Dec stopped chat (213)
-                                    * Handbook         100% ======== | * 23 Dec started files (210)
-                                                                     | * 23 Dec stopped handbook..
-                                                                     | * 22 Dec started chat (213)
                                                                      |
+ network                   1 down   monitoring                       | recent                    28
+ * Reverse proxy    100% ========   * Status page      100% ======== | * 29 Dec stopped chat (213)
+ * Name server      100% ========   * Metrics          100% ======== | * 28 Dec started files (210)
+ * Certificates     100% ========   * Logs            99.8% ======== | * 28 Dec stopped handbook..
+ * Sign-in         95.2% ========                                    | * 27 Dec started chat (213)
+                                                                     | * 27 Dec stopped tools (205)
+                                    home                             | * 26 Dec started handbook..
+ ai                                 * Film library     100% ======== | * 26 Dec stopped notebooks..
+ * Language model   100% ========   * Smart home       100% ======== | * 25 Dec started tools (205)
+ * Chat             100% ========   * Web browser     99.7% ======== | * 25 Dec stopped files (210)
+ * Speech           100% ========                                    | * 24 Dec started notebooks..
+ * Image studio    98.9% ========                                    | * 24 Dec stopped chat (213)
+ * Notebooks        100% ========   tools                            | * 23 Dec started files (210)
+                                    * Toolbox          100% ======== | * 23 Dec stopped handbook..
+                                    * Desktop          100% ======== | * 22 Dec started chat (213)
+                                    * Handbook         100% ======== |
                                                                      | * 17:00  Sign-in went down
                                                                      | * 16:43  Web browser is back
  i 1 not visible    a tv: player    p tv: nimbus    r redraw    q quit      TV connected to nimbus

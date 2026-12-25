@@ -32,13 +32,12 @@ struct Symbols {
     border: border::Set<'static>,
 }
 
+/// Bars and history are the heavy line: it joins up and leaves space above and below. On the console a full
+/// block would touch the next line, "░" is coarse dots, and "■" has gaps.
 const UNICODE: Symbols =
     Symbols {
-        dot: "●", beat: "■", full: "█", empty: "░", down: "↓", up: "↑", mid: "·", degree: "°C", more: "…", border: border::ROUNDED
+        dot: "●", beat: "━", full: "━", empty: "━", down: "↓", up: "↑", mid: "·", degree: "°C", more: "…", border: border::ROUNDED
     };
-/// On the Linux console a full block fills its line, so bars on neighbouring lines merge; "░" is coarse dots;
-/// and "■" has gaps. The heavy line joins up and leaves space above and below.
-const CONSOLE: Symbols = Symbols { beat: "━", full: "━", empty: "━", ..UNICODE };
 const ASCII: Symbols = Symbols {
     dot: "*",
     beat: "=",
@@ -66,8 +65,14 @@ const NAME: &str = "Lanterm";
 /// Seconds per line in the lists that roll.
 const SCROLL: i64 = 2;
 
-/// Empty columns between two columns of text.
-const GAP: u16 = 3;
+/// Empty columns between two columns of text `width` wide in all.
+fn gap(width: u16) -> u16 {
+    if width >= 110 {
+        5
+    } else {
+        3
+    }
+}
 
 /// How to draw, as opposed to what.
 #[derive(Clone)]
@@ -129,8 +134,9 @@ fn fit(s: &str, n: usize) -> String {
 
 /// Column `i` of `n`, all equally wide.
 fn column(r: Rect, i: usize, n: usize) -> Rect {
-    let width = (r.width + GAP) / n.max(1) as u16;
-    Rect { x: r.x + i as u16 * width, width: width.saturating_sub(GAP), ..r }
+    let gap = gap(r.width);
+    let width = (r.width + gap) / n.max(1) as u16;
+    Rect { x: r.x + i as u16 * width, width: width.saturating_sub(gap), ..r }
 }
 
 fn size(b: u64) -> String {
@@ -173,11 +179,7 @@ fn share(a: u64, b: u64) -> f64 {
 
 /// Returns the number of service pages.
 pub fn draw(f: &mut Frame, s: &State, v: &View) -> usize {
-    let g = match (v.glyphs, v.theme.mode) {
-        (Glyphs::Ascii, _) => &ASCII,
-        (_, Mode::Console) => &CONSOLE,
-        _ => &UNICODE,
-    };
+    let g = if v.glyphs == Glyphs::Ascii { &ASCII } else { &UNICODE };
     let ui = Ui { s, v, g };
     let area = f.area();
     f.render_widget(Block::new().style(Style::new().bg(ui.c(BG)).fg(ui.c(TEXT))), area);
@@ -188,20 +190,23 @@ pub fn draw(f: &mut Frame, s: &State, v: &View) -> usize {
     }
     let (w, h) = (area.width, area.height);
     let tall = h >= 30;
+    // Empty lines between two sections: more than between two services, when there is room.
+    let space = if h >= 40 { 2 } else { 1 };
     // Nothing touches the edge of a TV.
     let margin = (w >= 80) as u16;
     let screen = Rect { x: margin, width: w - 2 * margin, ..area };
     let header = if tall { 3 } else { 1 };
     ui.header(f, Rect { height: header, ..screen });
-    let mut body = Rect { y: header, height: h - header - 1, ..screen };
+    let mut body = Rect { y: header, height: h - header - space, ..screen };
 
     // The right side belongs to what is wrong and what happened.
     let has_side = w >= 80 && h >= 12 && (v.attention || v.recent);
     let side = if has_side { (body.width * 27 / 100).clamp(28, 56) } else { 0 };
-    let main = body.width - if has_side { side + GAP } else { 0 };
+    let gutter = gap(body.width - side.min(body.width));
+    let main = body.width - if has_side { side + gutter } else { 0 };
 
     // Full panels only when they do not cost a page of services; one line of numbers otherwise.
-    let panels = ui.panels(main);
+    let panels = ui.panels(main, space);
     let line = if h >= 8 && !v.panels.is_empty() { 1 + (h >= 20) as u16 } else { 0 };
     let full = tall
         && panels.height > 0
@@ -219,8 +224,8 @@ pub fn draw(f: &mut Frame, s: &State, v: &View) -> usize {
     if has_side {
         let x = body.x + main;
         let rule = vec![Line::from(ui.sp(g.border.vertical_left, SURFACE)); body.height as usize];
-        f.render_widget(Paragraph::new(rule), Rect { x: x + GAP / 2, width: 1, ..body });
-        ui.side(f, Rect { x: x + GAP, width: side, ..body });
+        f.render_widget(Paragraph::new(rule), Rect { x: x + gutter / 2, width: 1, ..body });
+        ui.side(f, Rect { x: x + gutter, width: side, ..body }, space);
     } else {
         ui.below(f, &mut rest);
     }
@@ -252,7 +257,9 @@ fn gauge(label: &str, frac: f64, value: String, color: Paint, hot_at: f64) -> Ga
 struct Panels {
     list: Vec<Panel>,
     cols: usize,
+    /// Height of one, with the `space` below it.
     each: u16,
+    space: u16,
     height: u16,
 }
 
@@ -412,7 +419,7 @@ impl Ui<'_> {
         }
     }
 
-    fn panels(&self, width: u16) -> Panels {
+    fn panels(&self, width: u16, space: u16) -> Panels {
         let list: Vec<Panel> = self
             .v
             .panels
@@ -427,25 +434,25 @@ impl Ui<'_> {
             })
             .collect();
         if list.is_empty() {
-            return Panels { list, cols: 1, each: 0, height: 0 };
+            return Panels { list, cols: 1, each: 0, space, height: 0 };
         }
-        let cols = (((width + GAP) / (26 + GAP)) as usize).clamp(1, list.len());
+        let cols = (((width + gap(width)) / (26 + gap(width))) as usize).clamp(1, list.len());
         let want = |p: &Panel| match p {
             Panel::Host => 3 + self.s.guests.is_some() as usize,
             Panel::Guests => 1,
             Panel::Gpu => self.gpu_lines(40).len(),
             Panel::Storage => self.s.disks.len() + self.s.host.net.is_some() as usize,
         };
-        // The heading, and an empty line below.
-        let each = list.iter().map(want).max().unwrap_or(4).clamp(1, 6) as u16 + 2;
+        // The heading, and empty lines below.
+        let each = list.iter().map(want).max().unwrap_or(4).clamp(1, 6) as u16 + 1 + space;
         let rows = list.len().div_ceil(cols) as u16;
-        Panels { list, cols, each, height: each * rows }
+        Panels { list, cols, each, space, height: each * rows }
     }
 
     fn stats(&self, f: &mut Frame, r: Rect, p: &Panels) {
         for (i, panel) in p.list.iter().enumerate() {
             let cell = column(r, i % p.cols, p.cols);
-            self.stat(f, Rect { y: r.y + (i / p.cols) as u16 * p.each, height: p.each - 1, ..cell }, *panel);
+            self.stat(f, Rect { y: r.y + (i / p.cols) as u16 * p.each, height: p.each - p.space, ..cell }, *panel);
         }
     }
 
@@ -648,7 +655,7 @@ impl Ui<'_> {
             let mut y = r.y;
             for c in cells {
                 self.group(f, Rect { y, height: c.height(), ..area }, c, longest);
-                y += c.height() + 1;
+                y += c.height() + plan.gap;
             }
         }
         (page, plan.pages.len())
@@ -761,14 +768,14 @@ impl Ui<'_> {
     }
 
     /// The right side: what is wrong above, what happened below.
-    fn side(&self, f: &mut Frame, r: Rect) {
+    fn side(&self, f: &mut Frame, r: Rect, space: u16) {
         let mut low = r;
         if self.v.attention {
             let items = self.attention();
             // As high as its items, up to half of the side. "Recent" gets the rest.
             let own = if self.v.recent { (items.len().max(1) as u16 + 1).min(r.height / 2) } else { r.height };
             self.draw_attention(f, Rect { height: own, ..r }, &items);
-            low = Rect { y: r.y + own + 1, height: r.height.saturating_sub(own + 1), ..r };
+            low = Rect { y: r.y + own + space, height: r.height.saturating_sub(own + space), ..r };
         }
         if self.v.recent {
             self.recent(f, low);

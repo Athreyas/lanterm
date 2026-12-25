@@ -31,6 +31,8 @@ pub type Column = Vec<Cell>;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Plan {
     pub pages: Vec<Vec<Column>>,
+    /// Empty lines between two groups in a column.
+    pub gap: u16,
 }
 
 pub fn columns(width: u16) -> usize {
@@ -46,26 +48,30 @@ pub fn plan(sizes: &[usize], cols: usize, height: u16) -> Plan {
     let mut best: Option<Plan> = None;
     for (density, split) in [(3, false), (2, false), (2, true), (1, false), (1, true)] {
         if !split {
-            if let Some(page) = balance(sizes, density, cols, height) {
-                return Plan { pages: vec![page] };
+            // Groups stand further apart than services, if that fits.
+            for gap in [3, 2, 1] {
+                if let Some(page) = balance(sizes, density, gap, cols, height) {
+                    return Plan { pages: vec![page], gap };
+                }
             }
         }
-        let Some(all) = flow(sizes, density, split, height) else { continue };
+        let Some(all) = flow(sizes, density, 1, split, height) else { continue };
         if all.len() <= cols {
-            return Plan { pages: vec![all] };
+            return Plan { pages: vec![all], gap: 1 };
         }
         let pages: Vec<_> = all.chunks(cols).map(<[Column]>::to_vec).collect();
         if best.as_ref().is_none_or(|b| pages.len() < b.pages.len()) {
-            best = Some(Plan { pages });
+            best = Some(Plan { pages, gap: 1 });
         }
     }
-    best.unwrap_or(Plan { pages: vec![vec![]] })
+    best.unwrap_or(Plan { pages: vec![vec![]], gap: 1 })
 }
 
 /// Whole groups in at most `cols` columns, as even as can be. None if they do not fit.
-fn balance(sizes: &[usize], density: u16, cols: usize, height: u16) -> Option<Vec<Column>> {
+fn balance(sizes: &[usize], density: u16, gap: u16, cols: usize, height: u16) -> Option<Vec<Column>> {
     struct Search<'a> {
         groups: &'a [(usize, u16)],
+        gap: u16,
         cols: usize,
         /// Which column each group is in, on the way and at best, and how high the columns are there.
         at: Vec<usize>,
@@ -91,8 +97,7 @@ fn balance(sizes: &[usize], density: u16, cols: usize, height: u16) -> Option<Ve
                 self.steps -= 1;
                 let new = c == high.len();
                 let was = if new { 0 } else { high[c] };
-                // A blank line between groups.
-                let now = was.saturating_add(h).saturating_add(!new as u16);
+                let now = was.saturating_add(h).saturating_add(if new { 0 } else { self.gap });
                 if now > self.score.0 {
                     continue;
                 }
@@ -115,10 +120,10 @@ fn balance(sizes: &[usize], density: u16, cols: usize, height: u16) -> Option<Ve
     let groups: Vec<(usize, u16)> =
         sizes.iter().enumerate().filter(|(_, n)| **n > 0).map(|(g, n)| (g, lines(*n, density).saturating_add(1))).collect();
     // In order first, as low as that goes; the search then looks for something more even.
-    let even = (2..=height).find_map(|h| flow(sizes, density, false, h).filter(|c| c.len() <= cols).map(|c| (h, c)));
+    let even = (2..=height).find_map(|h| flow(sizes, density, gap, false, h).filter(|c| c.len() <= cols).map(|c| (h, c)));
     let top = even.as_ref().map_or(height, |(h, _)| *h);
     // The limit is only reached with very many groups.
-    let mut search = Search { groups: &groups, cols, at: Vec::new(), best: None, score: (top, u32::MAX), steps: 20_000 };
+    let mut search = Search { groups: &groups, gap, cols, at: Vec::new(), best: None, score: (top, u32::MAX), steps: 20_000 };
     search.go(&mut Vec::new());
     let Some(best) = search.best else { return even.map(|(_, c)| c) };
     let mut out = vec![Column::new(); best.iter().max().map_or(0, |c| c + 1)];
@@ -129,7 +134,7 @@ fn balance(sizes: &[usize], density: u16, cols: usize, height: u16) -> Option<Ve
 }
 
 /// As many columns as it takes, none higher than `height`. None if that cannot be done.
-fn flow(sizes: &[usize], density: u16, split: bool, height: u16) -> Option<Vec<Column>> {
+fn flow(sizes: &[usize], density: u16, gap: u16, split: bool, height: u16) -> Option<Vec<Column>> {
     let mut done: Vec<Column> = Vec::new();
     let mut column: Column = Vec::new();
     let mut used = 0;
@@ -137,13 +142,14 @@ fn flow(sizes: &[usize], density: u16, split: bool, height: u16) -> Option<Vec<C
         let mut from = 0;
         while from < *services {
             let left = *services - from;
-            // A blank line between groups, and the heading.
-            let free = height.saturating_sub(used + (used > 0) as u16 + 1);
+            let before = if used > 0 { gap } else { 0 };
+            // The heading takes a line too.
+            let free = height.saturating_sub(used + before + 1);
             let fits = (1..=left).take_while(|n| lines(*n, density) <= free).last().unwrap_or(0);
             // A lone service under a heading is a poor start for a group that goes on elsewhere.
             if fits == left || (split && (fits > 1 || (fits == 1 && used == 0))) {
                 let cell = Cell { group, from, to: from + fits, part: 1, parts: 1, density };
-                used += (used > 0) as u16 + cell.height();
+                used += before + cell.height();
                 from = cell.to;
                 column.push(cell);
             } else if used == 0 {
@@ -170,8 +176,8 @@ fn flow(sizes: &[usize], density: u16, split: bool, height: u16) -> Option<Vec<C
 mod tests {
     use super::*;
 
-    fn need(c: &Column) -> u16 {
-        c.iter().map(Cell::height).sum::<u16>() + (c.len() as u16).saturating_sub(1)
+    fn need(c: &Column, gap: u16) -> u16 {
+        c.iter().map(Cell::height).sum::<u16>() + (c.len() as u16).saturating_sub(1) * gap
     }
 
     #[test]
@@ -181,17 +187,17 @@ mod tests {
         for c in p.pages[0].iter().flatten() {
             assert_eq!((c.parts, c.density), (1, 3));
         }
-        let heights: Vec<u16> = p.pages[0].iter().map(need).collect();
+        let heights: Vec<u16> = p.pages[0].iter().map(|c| need(c, p.gap)).collect();
         assert!(heights.iter().max().unwrap() - heights.iter().min().unwrap() < 12, "{heights:?}");
     }
 
     #[test]
     fn twenty_nine_services_leave_no_hole() {
         let sizes = [3, 3, 5, 4, 3, 5, 6];
-        let p = plan(&sizes, 3, 34);
-        assert_eq!((p.pages.len(), p.pages[0].len()), (1, 3));
-        let heights: Vec<u16> = p.pages[0].iter().map(need).collect();
-        assert!(heights.iter().all(|h| (29..=31).contains(h)), "{heights:?}");
+        let p = plan(&sizes, 3, 32);
+        assert_eq!((p.pages.len(), p.pages[0].len(), p.gap), (1, 3, 2));
+        let heights: Vec<u16> = p.pages[0].iter().map(|c| need(c, p.gap)).collect();
+        assert!(heights.iter().all(|h| (31..=32).contains(h)), "{heights:?}");
         assert!(p.pages[0].iter().all(|c| c.windows(2).all(|c| c[0].group < c[1].group && c[0].density == c[1].density)));
     }
 
@@ -213,7 +219,7 @@ mod tests {
                     for page in &p.pages {
                         assert!(page.len() <= cols);
                         for column in page {
-                            assert!(need(column) <= h, "{set:?} {cols} columns, {h} high");
+                            assert!(need(column, p.gap) <= h, "{set:?} {cols} columns, {h} high");
                             for c in column {
                                 assert_eq!(seen[c.group], c.from, "in order, nothing skipped");
                                 seen[c.group] = c.to;
