@@ -34,6 +34,9 @@ assert b"\x1b[?1049h" in first, "did not enter the alternate screen: %r" % first
 assert b"host" in first and b"recent" in first, "no dashboard drawn: %r" % first[:600]
 assert b"\x1b]4;" not in first and b"\x1b]P" not in first, "changed the terminal's own palette"
 
+os.write(fd, b"v")
+assert b"cards" in read(fd, 1.5), "the v key does not change the view"
+
 resize(fd, 60, 15)
 os.kill(pid, signal.SIGWINCH)
 small = read(fd, 2)

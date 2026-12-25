@@ -5,9 +5,10 @@
 [display]
 title = ""             # empty: the host name
 subtitle = "lab"
+view = "rows"          # rows, cards, table or terminal; the "v" key changes it while Lanterm runs
 glyphs = "unicode"     # "ascii" for a font without box and block characters
 colors = "auto"        # auto, truecolor, 256 or 16
-page_seconds = 10      # how long each page shows when the services need more than one
+page_seconds = 10      # how long each page shows when there are too many groups for one
 screen = "auto"        # bottom right, "TV connected to <host>": auto, tv, monitor, or none to hide it
 
 [panels]
@@ -80,6 +81,6 @@ tasks = true           # backups, starts and stops under "recent"
 #: label = "player"
 
 # Groups and services. A column on screen keeps this order; a group may move to another column to fill it.
-#   group:    name, color (a palette name or "#rrggbb"), hide
+#   group:    name (what its services call it), title (shown instead), color (a palette name or "#rrggbb"), hide
 #   service:  id (do not change), name, group, hide, optional (may be stopped without being "down")
 # To remove a service, set hide = true. A deleted block comes back at the next discovery.

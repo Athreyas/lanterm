@@ -30,4 +30,4 @@
                                             ● Desktop          100% ━━━━━━━━━━━━━━━━  │ ● 10:17  started handbook (207)
                                             ● Handbook         100% ━━━━━━━━━━━━━━━━  │ ● 31 Dec rebooted desktop (301)
                                                                                       │ ● 31 Dec site: Fix the menu on…
- i 1 not visible    a tv: player    p tv: nimbus    r redraw    q quit                          TV connected to nimbus
+ i 1 not visible    a tv: player    p tv: nimbus    v view: rows    r redraw    q quit          TV connected to nimbus

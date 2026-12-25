@@ -8,38 +8,38 @@
  guest 14/15   sandbox off             model example-9b                      net   ↓ 25M        ↑ 11M             │  Image studio                      back 37m
                                                                                                                   │
                                                                                                                   │
- core                                  ai                                    monitoring                           │  recent                                  28
- ● Hypervisor                 100%     ● Language model             100%     ● Status page                100%    │  ● 17:00  Sign-in went down
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │  ● 16:43  Web browser is back
-                                                                                                                  │  ● 16:08  site: Add the winter photos
- ● Guests                     100%     ● Chat                       100%     ● Metrics                    100%    │  ● 10:22  backed up all guests · 10 days
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │  ● 10:17  started handbook (207)
+ core                                                      storage                                                │  recent                                  28
+ ● Hypervisor       100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ● File server      100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 17:00  Sign-in went down
+ ● Guests           100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ● Shared folders   100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 16:43  Web browser is back
+ ● Backups          100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ● File browser     100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 16:08  site: Add the winter photos
+                                                                                                                  │  ● 10:22  backed up all guests · 10 days
+                                                                                                                  │  ● 10:17  started handbook (207)
                                                                                                                   │  ● 31 Dec rebooted desktop (301)
- ● Backups                    100%     ● Speech                     100%     ● Logs                      99.8%    │  ● 31 Dec site: Fix the menu on phones, an…
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │  ● 31 Dec created sandbox (302)
-                                                                                                                  │  ● 31 Dec started handbook (207)
-                                       ● Image studio              98.9%                                          │  ● 31 Dec stopped notebooks (208)
-                                         ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                          │  ● 30 Dec started tools (205)
- network                    1 down                                           home                                 │  ● 30 Dec stopped files (210)
- ● Reverse proxy              100%     ● Notebooks                  100%     ● Film library               100%    │  ● 29 Dec backed up all guests
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │  ● 29 Dec started notebooks (208)
-                                                                                                                  │  ● 29 Dec stopped chat (213)
- ● Name server                100%                                           ● Smart home                 100%    │  ● 28 Dec started files (210)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                             ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │  ● 28 Dec stopped handbook (207)
-                                       storage                                                                    │  ● 27 Dec started chat (213)
- ● Certificates               100%     ● File server                100%     ● Web browser               99.7%    │  ● 27 Dec stopped tools (205)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │  ● 26 Dec started handbook (207)
-                                                                                                                  │  ● 26 Dec stopped notebooks (208)
- ● Sign-in                   95.2%     ● Shared folders             100%                                          │  ● 25 Dec started tools (205)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                          │  ● 25 Dec stopped files (210)
-                                                                             tools                                │  ● 24 Dec started notebooks (208)
-                                       ● File browser               100%     ● Toolbox                    100%    │  ● 24 Dec stopped chat (213)
-                                         ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │  ● 23 Dec started files (210)
+ network                                        1 down     monitoring                                             │  ● 31 Dec site: Fix the menu on phones, an…
+ ● Reverse proxy    100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ● Status page      100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 31 Dec created sandbox (302)
+ ● Name server      100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ● Metrics          100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 31 Dec started handbook (207)
+ ● Certificates     100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ● Logs            99.8% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 31 Dec stopped notebooks (208)
+ ● Sign-in         95.2% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                            │  ● 30 Dec started tools (205)
+                                                                                                                  │  ● 30 Dec stopped files (210)
+                                                                                                                  │  ● 29 Dec backed up all guests
+                                                           home                                                   │  ● 29 Dec started notebooks (208)
+ ai                                                        ● Film library     100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 29 Dec stopped chat (213)
+ ● Language model   100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ● Smart home       100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 28 Dec started files (210)
+ ● Chat             100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     ● Web browser     99.7% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 28 Dec stopped handbook (207)
+ ● Speech           100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                            │  ● 27 Dec started chat (213)
+ ● Image studio    98.9% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                            │  ● 27 Dec stopped tools (205)
+ ● Notebooks        100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                            │  ● 26 Dec started handbook (207)
+                                                           tools                                                  │  ● 26 Dec stopped notebooks (208)
+                                                           ● Toolbox          100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 25 Dec started tools (205)
+                                                           ● Desktop          100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 25 Dec stopped files (210)
+                                                           ● Handbook         100% ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  ● 24 Dec started notebooks (208)
+                                                                                                                  │  ● 24 Dec stopped chat (213)
+                                                                                                                  │  ● 23 Dec started files (210)
                                                                                                                   │  ● 23 Dec stopped handbook (207)
-                                                                             ● Desktop                    100%    │  ● 22 Dec started chat (213)
-                                                                               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │
+                                                                                                                  │  ● 22 Dec started chat (213)
                                                                                                                   │
-                                                                             ● Handbook                   100%    │
-                                                                               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    │
+                                                                                                                  │
+                                                                                                                  │
+                                                                                                                  │
 
- i 1 not visible    a tv: player    p tv: nimbus    r redraw    q quit                                                                  TV connected to nimbus
+ i 1 not visible    a tv: player    p tv: nimbus    v view: rows    r redraw    q quit                                                  TV connected to nimbus

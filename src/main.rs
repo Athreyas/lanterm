@@ -1,5 +1,5 @@
 use chrono::{DateTime, Local, Utc};
-use lanterm::config::{self, Config, Quit};
+use lanterm::config::{self, Config, Look, Quit};
 use lanterm::discover::{self, Health, Report};
 use lanterm::model::State;
 use lanterm::theme::Mode;
@@ -46,6 +46,8 @@ Options
   --demo                          made-up data; reads nothing on this host
   --services N  --alerts N  --recent N
                                   with --demo: how many of each
+  --view rows|cards|table|terminal
+                                  how the services are laid out; the v key changes it too
   --page N                        with --snapshot: which page
   --snapshot WxH                  print one frame and exit
   --format text|svg               with --snapshot
@@ -68,6 +70,7 @@ struct Args {
     alerts: Option<usize>,
     recent: Option<usize>,
     page: usize,
+    view: Option<Look>,
     snapshot: Option<(u16, u16)>,
     svg: bool,
 }
@@ -89,6 +92,10 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
                 } = Some(n);
             }
             "--page" => a.page = value("a number")?.parse::<usize>().ok().filter(|n| *n > 0).ok_or("--page starts at 1")? - 1,
+            "--view" => {
+                let v = value("a name")?;
+                a.view = Some(Look::parse(&v).ok_or(format!("--view {v}: use {}", Look::ALL.map(|(_, n)| n).join(", ")))?);
+            }
             "--format" => {
                 a.svg = match value("text or svg")?.as_str() {
                     "svg" => true,
@@ -239,6 +246,7 @@ fn snapshot(config: &Config, a: &Args, (w, h): (u16, u16)) {
     theme.mode = Mode::Truecolor;
     let mut view = ui::View::new(config, theme, now);
     view.page = a.page;
+    view.look = a.view.unwrap_or(view.look);
     let Ok(mut term) = Terminal::new(TestBackend::new(w, h));
     let Ok(_) = term.draw(|f| {
         ui::draw(f, &state, &view);
@@ -266,6 +274,12 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
     let theme = config.theme();
     let mut view = ui::View::new(config, theme.clone(), Local::now().fixed_offset());
     view.can_quit = can_quit;
+    // The view chosen last time, unless this start or a change of the config says otherwise.
+    let chosen = history::default_path().filter(|_| !a.demo).map(|p| p.with_file_name("view"));
+    view.look = a.view.unwrap_or_else(|| chosen.as_ref().map_or(view.look, |p| history::remembered_view(p, view.look)));
+    // Lines moved by hand. While `held` is set, nothing rolls by itself.
+    let mut moved: i64 = 0;
+    let mut held: Option<Instant> = None;
     let stop = console::stop_flag()?;
     let mut term = console::enter(&theme)?;
     let mut painted = Instant::now();
@@ -305,6 +319,16 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
         let now = Local::now().fixed_offset();
         if drawn != Some(now.timestamp()) {
             view.now = now;
+            let clock = now.timestamp().div_euclid(ui::SCROLL);
+            match (held, view.roll) {
+                (Some(t), Some(_)) if t.elapsed() < Duration::from_secs(30) => {}
+                // Go on from where it was left.
+                (Some(_), Some(at)) => {
+                    moved = at - clock;
+                    held = None;
+                }
+                _ => view.roll = Some(clock + moved),
+            }
             let state = if a.demo { demo_state(a, Utc::now()) } else { shared.lock().clone() };
             term.draw(|f| pages = ui::draw(f, &state, &view))?;
             view.page %= pages;
@@ -336,8 +360,21 @@ fn dashboard(config: &Config, a: &Args) -> std::io::Result<()> {
                 }
             }
             KeyCode::Char('q') if can_quit => break Ok(()),
-            KeyCode::Right | KeyCode::Down | KeyCode::Char(' ') => turn(1),
-            KeyCode::Left | KeyCode::Up => turn(pages - 1),
+            KeyCode::Right | KeyCode::Char(' ') => turn(1),
+            KeyCode::Left => turn(pages - 1),
+            KeyCode::Down | KeyCode::Up => {
+                let by = if key.code == KeyCode::Down { 1 } else { -1 };
+                view.roll = view.roll.map(|r| r + by);
+                held = Some(Instant::now());
+            }
+            KeyCode::Char('v') => {
+                view.look = view.look.next();
+                view.page = 0;
+                if let Some(p) = &chosen {
+                    // Only a comfort: a read-only home must not stop the dashboard.
+                    let _ = history::remember_view(p, config.display.view, view.look);
+                }
+            }
             KeyCode::Char('i') => view.info = !view.info,
             KeyCode::Esc => view.info = false,
             KeyCode::Char('r') => term = console::fresh()?,

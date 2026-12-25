@@ -34,6 +34,38 @@ pub enum Glyphs {
     Ascii,
 }
 
+/// How the services are laid out.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Look {
+    /// One line per service: name, uptime, history.
+    #[default]
+    Rows,
+    /// Name and uptime, with a long history below.
+    Cards,
+    /// One wide list with a column for the section.
+    Table,
+    /// Words instead of bars, like the output of a command.
+    Terminal,
+}
+
+impl Look {
+    pub const ALL: [(Look, &'static str); 4] =
+        [(Look::Rows, "rows"), (Look::Cards, "cards"), (Look::Table, "table"), (Look::Terminal, "terminal")];
+
+    pub fn name(self) -> &'static str {
+        Look::ALL[self as usize].1
+    }
+
+    pub fn parse(s: &str) -> Option<Look> {
+        Look::ALL.iter().find(|(_, n)| *n == s).map(|(l, _)| *l)
+    }
+
+    pub fn next(self) -> Look {
+        Look::ALL[(self as usize + 1) % Look::ALL.len()].0
+    }
+}
+
 /// What the footer calls the screen that is plugged into this host.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -50,6 +82,7 @@ pub enum ScreenSetting {
 pub struct Display {
     pub title: String,
     pub subtitle: String,
+    pub view: Look,
     pub glyphs: Glyphs,
     pub colors: Mode,
     pub page_seconds: u64,
@@ -61,6 +94,7 @@ impl Default for Display {
         Display {
             title: String::new(),
             subtitle: "lab".into(),
+            view: Look::Rows,
             glyphs: Glyphs::Unicode,
             colors: Mode::Auto,
             page_seconds: 10,
@@ -254,6 +288,9 @@ pub struct TvInput {
 #[serde(deny_unknown_fields)]
 pub struct Group {
     pub name: String,
+    /// Shown instead of the name, so a section can be renamed without a change to its services.
+    #[serde(default)]
+    pub title: String,
     #[serde(default)]
     pub color: String,
     #[serde(default)]
@@ -276,7 +313,7 @@ pub struct Service {
 }
 
 /// Keys the dashboard uses itself, so a TV input cannot have them.
-const RESERVED: &str = "sriq ";
+const RESERVED: &str = "sriqv ";
 
 impl Config {
     pub fn parse(text: &str) -> Result<Config, String> {
@@ -542,6 +579,15 @@ mod tests {
         assert!(Config::parse("[refresh]\nservices = 0").is_err());
         assert!(Config::parse("[[github]]\nrepo = \"a/../b\"").is_err());
         assert!(Config::parse("[kuma]\nurl = \"file:///x\"\npage = \"a\"").is_err());
+    }
+
+    #[test]
+    fn views_have_names() {
+        for (look, name) in Look::ALL {
+            assert_eq!((look.name(), Look::parse(name)), (name, Some(look)));
+            assert_eq!(Config::parse(&format!("[display]\nview = \"{name}\"")).unwrap().display.view, look);
+        }
+        assert_eq!(Look::Terminal.next(), Look::Rows);
     }
 
     #[test]

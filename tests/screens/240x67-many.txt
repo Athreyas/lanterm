@@ -64,4 +64,4 @@
                                                                                                                                                                                     │
                                                                                                                                                                                     │
 
- i 1 not visible    a tv: player    p tv: nimbus    r redraw    q quit                                                                                                                                                  TV connected to nimbus
+ i 1 not visible    a tv: player    p tv: nimbus    v view: rows    r redraw    q quit                                                                                                                                  TV connected to nimbus

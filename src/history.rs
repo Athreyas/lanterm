@@ -1,5 +1,6 @@
 //! Beats and uptime for services that do not come with their own history.
 
+use crate::config::Look;
 use crate::model::{Status, Track};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -139,12 +140,40 @@ pub fn default_path() -> Option<PathBuf> {
     Some(var("XDG_STATE_HOME").or_else(|| Some(var("HOME")?.join(".local/state")))?.join("lanterm/history.json"))
 }
 
+/// The view chosen with the "v" key. It counts until the config names another one.
+pub fn remembered_view(path: &Path, config: Look) -> Look {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    match text.split_whitespace().map(Look::parse).collect::<Vec<_>>()[..] {
+        [Some(was), Some(chosen)] if was == config => chosen,
+        _ => config,
+    }
+}
+
+pub fn remember_view(path: &Path, config: Look, chosen: Look) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(path, format!("{} {}\n", config.name(), chosen.name()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn at(s: i64) -> DateTime<Utc> {
         DateTime::from_timestamp(1_700_000_040 + s, 0).unwrap()
+    }
+
+    #[test]
+    fn a_chosen_view_stays_until_the_config_changes() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("new/view");
+        assert_eq!(remembered_view(&p, Look::Rows), Look::Rows);
+        remember_view(&p, Look::Rows, Look::Table).unwrap();
+        assert_eq!(remembered_view(&p, Look::Rows), Look::Table);
+        assert_eq!(remembered_view(&p, Look::Cards), Look::Cards);
+        std::fs::write(&p, "nonsense").unwrap();
+        assert_eq!(remembered_view(&p, Look::Rows), Look::Rows);
     }
 
     #[test]

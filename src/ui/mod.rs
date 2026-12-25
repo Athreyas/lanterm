@@ -6,7 +6,7 @@
 
 pub mod layout;
 
-use crate::config::{Config, Glyphs, Panel};
+use crate::config::{Config, Glyphs, Look, Panel};
 use crate::model::*;
 use crate::theme::*;
 use chrono::{DateTime, FixedOffset, Utc};
@@ -63,7 +63,7 @@ const ASCII: Symbols = Symbols {
 const NAME: &str = "Lanterm";
 
 /// Seconds per line in the lists that roll.
-const SCROLL: i64 = 2;
+pub const SCROLL: i64 = 2;
 
 /// Empty columns between two columns of text `width` wide in all.
 fn gap(width: u16) -> u16 {
@@ -79,12 +79,15 @@ fn gap(width: u16) -> u16 {
 pub struct View {
     pub theme: Theme,
     pub glyphs: Glyphs,
+    pub look: Look,
     pub panels: Vec<Panel>,
     pub attention: bool,
     pub recent: bool,
     pub now: DateTime<FixedOffset>,
     /// Page of services; wraps around.
     pub page: usize,
+    /// How far what rolls has rolled, in lines. None: it follows the clock.
+    pub roll: Option<i64>,
     pub info: bool,
     pub root_shell: bool,
     pub can_quit: bool,
@@ -95,11 +98,13 @@ impl View {
         View {
             theme,
             glyphs: config.display.glyphs,
+            look: config.display.view,
             panels: config.panels.order.clone(),
             attention: config.panels.attention,
             recent: config.panels.recent,
             now,
             page: 0,
+            roll: None,
             info: false,
             root_shell: config.keys.root_shell,
             can_quit: true,
@@ -211,7 +216,8 @@ pub fn draw(f: &mut Frame, s: &State, v: &View) -> usize {
     let full = tall
         && panels.height > 0
         && body.height >= panels.height + 10
-        && ui.plan(main, body.height - panels.height).pages.len() <= ui.plan(main, body.height - line).pages.len();
+        && (v.look == Look::Table
+            || ui.plan(main, body.height - panels.height).pages.len() <= ui.plan(main, body.height - line).pages.len());
     if !full && line > 0 {
         ui.summary(f, Rect { height: 1, ..body });
         body = Rect { y: body.y + line, height: body.height.saturating_sub(line), ..body };
@@ -229,16 +235,25 @@ pub fn draw(f: &mut Frame, s: &State, v: &View) -> usize {
     } else {
         ui.below(f, &mut rest);
     }
-    let (page, pages) = if v.info {
+    let shown = if v.info {
         ui.info(f, rest);
-        (0, 1)
+        Shown { page: 0, pages: 1, rolls: false }
     } else if w < 40 || rest.height < 7 {
         ui.compact(f, rest)
+    } else if v.look == Look::Table && !s.groups.is_empty() {
+        ui.table(f, rest)
     } else {
         ui.services(f, rest)
     };
-    ui.footer(f, Rect { y: h - 1, height: 1, ..area }, page, pages);
-    pages
+    ui.footer(f, Rect { y: h - 1, height: 1, ..area }, &shown);
+    shown.pages
+}
+
+/// What came of the services.
+struct Shown {
+    page: usize,
+    pages: usize,
+    rolls: bool,
 }
 
 struct Gauge {
@@ -632,10 +647,25 @@ impl Ui<'_> {
 
     fn plan(&self, width: u16, height: u16) -> Plan {
         let sizes: Vec<usize> = self.s.groups.iter().map(|g| g.services.len()).collect();
-        layout::plan(&sizes, layout::columns(width), height)
+        let most = layout::columns(width);
+        // Room for a name, the numbers and a bar. More, narrower columns only if that shows everything.
+        let wide = |least: u16| (((width + gap(width)) / (least + gap(width))) as usize).clamp(1, most);
+        let rows = |cols: usize| vec![(1, false, cols), (1, false, most), (1, true, cols), (1, true, most)];
+        let tries = match self.v.look {
+            Look::Cards => vec![(3, false, most), (2, false, most), (2, true, most), (1, false, most), (1, true, most)],
+            Look::Terminal => rows(wide(32)),
+            _ => rows(wide(40)),
+        };
+        layout::plan(&sizes, &tries, most, height)
     }
 
-    fn services(&self, f: &mut Frame, r: Rect) -> (usize, usize) {
+    /// Longest service name, within reason.
+    fn longest(&self, most: usize) -> usize {
+        let names = self.s.groups.iter().flat_map(|g| &g.services).map(|s| Span::raw(s.name.as_str()).width());
+        names.max().unwrap_or(0).clamp(14, most)
+    }
+
+    fn services(&self, f: &mut Frame, r: Rect) -> Shown {
         if self.s.groups.is_empty() {
             let text = if self.s.services_at.is_none() {
                 "looking at this host..."
@@ -643,22 +673,22 @@ impl Ui<'_> {
                 "no services found; press i to see what could not be read"
             };
             self.section(f, r, self.heading("services", BLUE, None, r.width), vec![Line::from(self.sp(text, SUBTEXT))]);
-            return (0, 1);
+            return Shown { page: 0, pages: 1, rolls: false };
         }
         let plan = self.plan(r.width, r.height);
         let page = self.v.page % plan.pages.len();
         // In one-line mode names get the room they need; the history takes what is left, equally long everywhere.
-        let names = self.s.groups.iter().flat_map(|g| &g.services).map(|s| Span::raw(s.name.as_str()).width());
-        let longest = names.max().unwrap_or(0).clamp(14, 24);
+        let longest = self.longest(24);
         for (i, cells) in plan.pages[page].iter().enumerate() {
-            let area = column(r, i, layout::columns(r.width));
+            let area = column(r, i, plan.cols);
             let mut y = r.y;
             for c in cells {
                 self.group(f, Rect { y, height: c.height(), ..area }, c, longest);
                 y += c.height() + plan.gap;
             }
         }
-        (page, plan.pages.len())
+        let rolls = plan.pages[page].iter().flatten().any(layout::Cell::rolls);
+        Shown { page, pages: plan.pages.len(), rolls }
     }
 
     fn group(&self, f: &mut Frame, r: Rect, c: &layout::Cell, longest: usize) {
@@ -666,8 +696,104 @@ impl Ui<'_> {
         let title = if c.parts > 1 { format!("{} {}/{}", g.name, c.part, c.parts) } else { g.name.clone() };
         let down = g.services.iter().filter(|s| s.status == Status::Down).count();
         let shown = &g.services[c.from..c.to];
-        let lines = shown.iter().flat_map(|s| self.service(s, r.width as usize, c.density, longest)).collect();
-        self.section(f, r, self.heading(&title, g.accent, (down > 0).then(|| (format!("{down} down"), RED)), r.width), lines);
+        let w = r.width as usize;
+        let terminal = self.v.look == Look::Terminal;
+        let mut lines: Vec<Line> = if terminal {
+            shown.iter().map(|s| self.words(s, w)).collect()
+        } else {
+            shown.iter().flat_map(|s| self.service(s, w, c.density, longest)).collect()
+        };
+        if c.rolls() {
+            lines = self.roll(lines);
+        }
+        let n = g.services.len();
+        let right = if terminal {
+            let up = g.services.iter().filter(|s| matches!(s.status, Status::Up | Status::Maintenance)).count();
+            Some((format!("active ({up}/{n})"), if down > 0 { RED } else { SUBTEXT }))
+        } else {
+            match (down, c.rolls()) {
+                (0, false) => None,
+                (0, true) => Some((n.to_string(), SUBTEXT)),
+                (_, false) => Some((format!("{down} down"), RED)),
+                (_, true) => Some((format!("{down} down of {n}"), RED)),
+            }
+        };
+        self.section(f, r, self.heading(&title, g.accent, right, r.width), lines);
+    }
+
+    /// Like a line from a command: name, state, uptime.
+    fn words(&self, s: &Service, w: usize) -> Line<'static> {
+        let state = match s.status {
+            Status::Up => "up",
+            Status::Down => "down",
+            Status::Pending => "wait",
+            Status::Maintenance => "pause",
+            Status::Stopped => "off",
+            Status::Unknown => "?",
+        };
+        let (up, paint) = self.uptime_of(s);
+        let up = if matches!(s.status, Status::Stopped | Status::Unknown) { String::new() } else { up };
+        // In a narrow column the name matters more than the uptime.
+        let numbers = if w < 32 { 0 } else { 6 };
+        let mut line = vec![
+            self.sp(format!("  {} ", fit(&s.name.to_lowercase(), w.saturating_sub(8 + numbers))), self.name_paint(s)),
+            self.sp(format!("{state:<5}"), self.status(s.status)),
+        ];
+        if numbers > 0 {
+            line.push(self.sp(format!("{up:>6}"), paint));
+        }
+        Line::from(line)
+    }
+
+    /// All services in one list. It rolls as a whole.
+    fn table(&self, f: &mut Frame, r: Rect) -> Shown {
+        let w = r.width as usize;
+        let longest = self.longest(30).min(w.saturating_sub(10));
+        let left = w - longest - 10;
+        let groups = self.s.groups.iter().map(|g| Span::raw(g.name.as_str()).width()).max().unwrap_or(0).clamp(7, 20);
+        // The section goes first when it gets narrow, then the history.
+        let groups = if left >= groups + 2 { groups + 2 } else { 0 };
+        let beats = left - groups;
+        let beats = if beats >= 8 { beats - 2 } else { 0 };
+        let mut head = vec![self.sp(fit("  service", longest + 4), SUBTEXT)];
+        if groups > 0 {
+            head.push(self.sp(fit("section", groups), SUBTEXT));
+        }
+        if beats > 0 {
+            head.push(self.sp(fit("last checks", beats + 2), SUBTEXT));
+        }
+        head.push(self.sp("uptime", SUBTEXT));
+
+        let room = r.height.saturating_sub(1) as usize;
+        let count: usize = self.s.groups.iter().map(|g| g.services.len()).sum();
+        // A space between sections, if everything still fits.
+        let spaced = count + self.s.groups.len().saturating_sub(1) <= room;
+        let mut lines: Vec<Line> = Vec::new();
+        for g in &self.s.groups {
+            if spaced && !lines.is_empty() {
+                lines.push(Line::raw(""));
+            }
+            for s in &g.services {
+                let mut line = vec![self.dot(self.status(s.status)), self.sp(fit(&s.name, longest + 2), self.name_paint(s))];
+                if groups > 0 {
+                    line.push(self.sp(fit(&cut(&g.name.to_lowercase(), groups - 2), groups), g.accent));
+                }
+                if beats > 0 {
+                    let mut strip = self.strip(s, beats);
+                    strip.push(Span::raw(" ".repeat(beats + 2 - strip.len())));
+                    line.extend(strip);
+                }
+                let (up, paint) = self.uptime_of(s);
+                line.push(self.sp(format!("{up:>6}"), paint));
+                lines.push(Line::from(line));
+            }
+        }
+        let rolls = lines.len() > room;
+        if rolls {
+            lines = self.roll(lines);
+        }
+        self.section(f, r, Line::from(head), lines);
+        Shown { page: 0, pages: 1, rolls }
     }
 
     fn strip(&self, s: &Service, n: usize) -> Vec<Span<'static>> {
@@ -675,7 +801,7 @@ impl Ui<'_> {
         b[b.len() - n.min(b.len())..].iter().map(|b| self.sp(self.g.beat, self.status(*b))).collect()
     }
 
-    fn service(&self, s: &Service, w: usize, density: u16, longest: usize) -> Vec<Line<'static>> {
+    fn uptime_of(&self, s: &Service) -> (String, Paint) {
         let up = match (s.status, s.track.uptime) {
             (Status::Stopped, _) => "off".into(),
             (Status::Unknown, _) => "?".into(),
@@ -683,12 +809,20 @@ impl Ui<'_> {
             (_, Some(p)) => format!("{:.1}%", p * 100.0),
             _ => String::new(),
         };
-        let up_paint = if s.track.uptime.is_some_and(|p| p < 0.99) { YELLOW } else { SUBTEXT };
-        let name_paint = match s.status {
+        (up, if s.track.uptime.is_some_and(|p| p < 0.99) { YELLOW } else { SUBTEXT })
+    }
+
+    fn name_paint(&self, s: &Service) -> Paint {
+        match s.status {
             Status::Down => RED,
             Status::Stopped | Status::Unknown => SUBTEXT,
             _ => TEXT,
-        };
+        }
+    }
+
+    fn service(&self, s: &Service, w: usize, density: u16, longest: usize) -> Vec<Line<'static>> {
+        let (up, up_paint) = self.uptime_of(s);
+        let name_paint = self.name_paint(s);
         let beats = if density > 1 { 0 } else { w.saturating_sub(2 + longest + 1 + 7).min(s.track.beats.len()) };
         let name = fit(&s.name, w.saturating_sub(2 + 7 + beats));
         let mut first = vec![self.dot(self.status(s.status)), self.sp(name, name_paint)];
@@ -709,7 +843,7 @@ impl Ui<'_> {
     }
 
     /// Names in plain columns, for screens with no room for boxes. What is wrong comes first.
-    fn compact(&self, f: &mut Frame, r: Rect) -> (usize, usize) {
+    fn compact(&self, f: &mut Frame, r: Rect) -> Shown {
         let mut all: Vec<&Service> = self.s.groups.iter().flat_map(|g| &g.services).collect();
         all.sort_by_key(|s| !s.status.is_bad());
         let cols = (r.width / 24).max(1) as usize;
@@ -723,7 +857,7 @@ impl Ui<'_> {
             let line = Line::from(vec![self.dot(self.status(s.status)), self.sp(fit(&s.name, width.saturating_sub(3) as usize), paint)]);
             f.render_widget(Paragraph::new(line), Rect { x: r.x + x, y: r.y + y, width, height: 1 });
         }
-        (page, pages)
+        Shown { page, pages, rolls: false }
     }
 
     fn ago(&self, t: DateTime<Utc>) -> String {
@@ -762,7 +896,7 @@ impl Ui<'_> {
     /// Move the lines up one at a time and let them come round again, after an empty line.
     fn roll(&self, mut lines: Vec<Line<'static>>) -> Vec<Line<'static>> {
         lines.push(Line::raw(""));
-        let by = self.v.now.timestamp().div_euclid(SCROLL).rem_euclid(lines.len() as i64) as usize;
+        let by = self.v.roll.unwrap_or_else(|| self.v.now.timestamp().div_euclid(SCROLL)).rem_euclid(lines.len() as i64) as usize;
         lines.rotate_left(by);
         lines
     }
@@ -895,10 +1029,13 @@ impl Ui<'_> {
         f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), r);
     }
 
-    fn footer(&self, f: &mut Frame, r: Rect, page: usize, pages: usize) {
+    fn footer(&self, f: &mut Frame, r: Rect, shown: &Shown) {
         let mut keys: Vec<(String, Paint, String)> = Vec::new();
-        if pages > 1 {
-            keys.push(("arrows".into(), LAVENDER, format!("page {}/{pages}", page + 1)));
+        if shown.pages > 1 {
+            keys.push(("arrows".into(), LAVENDER, format!("page {}/{}", shown.page + 1, shown.pages)));
+        }
+        if shown.rolls {
+            keys.push(("up/down".into(), LAVENDER, "scroll".into()));
         }
         if !self.s.notes.is_empty() {
             keys.push(("i".into(), YELLOW, format!("{} not visible", self.s.notes.len())));
@@ -912,6 +1049,7 @@ impl Ui<'_> {
         if self.v.root_shell {
             keys.push(("s".into(), MAUVE, "root shell".into()));
         }
+        keys.push(("v".into(), BLUE, format!("view: {}", self.v.look.name())));
         keys.push(("r".into(), TEAL, "redraw".into()));
         if self.v.can_quit {
             keys.push(("q".into(), PEACH, "quit".into()));

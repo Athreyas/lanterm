@@ -20,7 +20,7 @@ Version 0.2.0, the first one under the name Lanterm.
   Each has one line, and the same backup on many days is one entry.
 - "Needs attention" is as high as its items. It stands still with one alert and rolls when several do not
   fit.
-- Services flow down columns of about the same height, all in the same style. Guests are one line under
+- Services have one line each, in columns of about the same height (see "views" for others). Guests are one line under
   "host".
 - Bars and history are thin lines. All bars of a panel have the same length.
 - More space between sections, on screens with 40 lines or more.
@@ -34,6 +34,11 @@ Version 0.2.0, the first one under the name Lanterm.
 
 ### Added
 
+- Four views: `rows`, `cards`, `table` and `terminal`. The `v` key changes them and Lanterm remembers it;
+  `display.view` and `--view` set them. A TV input can no longer have the key "v".
+- A section with more services than fit rolls in its own place. Pages are only for very many sections. Up
+  and down scroll; left and right turn pages.
+- `title` under `[[group]]` renames a section without a change to its services.
 - The app's name in the top banner.
 - `display.screen`: `auto`, `tv`, `monitor` or `none`.
 - `--alerts N` and `--recent N` for the demo.

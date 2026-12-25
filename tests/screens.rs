@@ -1,7 +1,7 @@
 //! The real UI on demo data, at many sizes. To accept a changed picture: UPDATE=1 cargo test
 
 use chrono::DateTime;
-use lanterm::config::{Config, Glyphs};
+use lanterm::config::{Config, Glyphs, Look};
 use lanterm::model::{Disk, Event, Gpu, Models, Screen, Source, State};
 use lanterm::theme::{Mode, Theme, GREEN, RED, SURFACE, YELLOW};
 use lanterm::{demo, svg, ui};
@@ -36,6 +36,10 @@ fn pictures() {
         ("80x24", "", None, 80, 24),
         ("40x15", "", None, 40, 15),
         ("240x67-many", "", Some(120), 240, 67),
+        ("120x33-many", "", Some(120), 120, 33),
+        ("160x45-cards", "[display]\nview = \"cards\"", None, 160, 45),
+        ("160x45-table", "[display]\nview = \"table\"", None, 160, 45),
+        ("160x45-terminal", "[display]\nview = \"terminal\"", None, 160, 45),
         ("100x30-ascii", ascii, None, 100, 30),
     ];
     for (name, config, services, w, h) in cases {
@@ -51,20 +55,96 @@ fn pictures() {
 }
 
 #[test]
-fn every_service_appears_on_some_page_at_any_size() {
-    for services in [1, 24, 150] {
-        let state = standard(Some(services));
-        for (w, h) in [(24, 10), (40, 12), (60, 20), (80, 24), (100, 60), (120, 33), (160, 45), (240, 67), (400, 120)] {
-            let mut v = view("");
-            let (mut all, pages) = draw(&state, &v, w, h);
-            for p in 1..pages {
-                v.page = p;
-                all += &draw(&state, &v, w, h).0;
+fn every_service_is_shown_in_time_at_any_size_in_every_view() {
+    for (look, _) in Look::ALL {
+        for services in [1, 24, 150] {
+            let state = standard(Some(services));
+            for (w, h) in [(24, 10), (40, 12), (60, 20), (80, 24), (100, 60), (120, 33), (160, 45), (240, 67), (400, 120)] {
+                let mut v = view("");
+                v.look = look;
+                let mut all = String::new();
+                let (_, pages) = draw(&state, &v, w, h);
+                for p in 0..pages {
+                    v.page = p;
+                    all += &draw(&state, &v, w, h).0;
+                }
+                // What rolls comes round. Never together with pages.
+                if pages == 1 {
+                    for at in (0..=services as i64).step_by(3) {
+                        v.roll = Some(at);
+                        all += &draw(&state, &v, w, h).0;
+                    }
+                }
+                let all = all.to_lowercase();
+                for s in state.groups.iter().flat_map(|g| &g.services) {
+                    // Long names may be cut on narrow screens, but their start is there.
+                    let start: String = s.name.to_lowercase().chars().take(12).collect();
+                    assert!(all.contains(&start), "{} missing at {w}x{h} with {services} services, {look:?}", s.name);
+                }
             }
-            for s in state.groups.iter().flat_map(|g| &g.services) {
-                // Long names may be cut on narrow screens, but their start is there.
-                let start: String = s.name.chars().take(12).collect();
-                assert!(all.contains(&start), "{} missing at {w}x{h} with {services} services", s.name);
+        }
+    }
+}
+
+#[test]
+fn only_the_section_that_is_too_long_rolls() {
+    let mut state = standard(None);
+    let one = state.groups[0].services[0].clone();
+    state.groups[2].services = (0..80).map(|i| lanterm::model::Service { name: format!("Worker {i:02}"), ..one.clone() }).collect();
+    for (w, h) in [(160, 45), (120, 33)] {
+        let mut v = view("");
+        let mut frame = |at| {
+            v.roll = Some(at);
+            draw(&state, &v, w, h)
+        };
+        let ((a, pages), (b, _)) = (frame(0), frame(1));
+        assert_eq!(pages, 1);
+        assert!(a.contains("up/down scroll") && a.contains("80"), "{a}");
+        // Every other service stays where it is.
+        for name in ["Hypervisor", "Certificates", "Film library", "Handbook"] {
+            let at = |t: &str| t.lines().position(|l| l.contains(name));
+            assert!(at(&a).is_some() && at(&a) == at(&b), "{name}\n{a}");
+        }
+        assert!(a.contains("Worker 00") && !b.contains("Worker 00") && b.contains("Worker 01"));
+    }
+    assert!(!draw(&standard(None), &view(""), 160, 45).0.contains("scroll"));
+}
+
+#[test]
+fn odd_sections_do_not_break_any_view() {
+    let one = standard(None).groups[0].clone();
+    let with = |sizes: &[usize]| {
+        let mut s = standard(None);
+        s.groups = sizes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| {
+                let services = (0..*n).map(|k| lanterm::model::Service { name: format!("s{i}-{k}"), ..one.services[0].clone() }).collect();
+                lanterm::model::Group { name: format!("Section {i}"), services, ..one.clone() }
+            })
+            .collect();
+        s
+    };
+    let long: &[&[usize]] = &[&[1], &[1; 40], &[500], &[12; 25], &[1, 300, 2], &[60, 60, 60, 60]];
+    for sizes in long {
+        let state = with(sizes);
+        for (look, _) in Look::ALL {
+            for (w, h) in [(80, 24), (120, 33), (160, 45), (240, 67)] {
+                let mut v = view("");
+                v.look = look;
+                let (_, pages) = draw(&state, &v, w, h);
+                let all: String = (0..pages)
+                    .map(|p| {
+                        v.page = p;
+                        draw(&state, &v, w, h).0
+                    })
+                    .collect::<String>()
+                    .to_lowercase();
+                // Each section can be seen without waiting, except in the table, which is one list.
+                for g in state.groups.iter().filter(|_| look != Look::Table) {
+                    assert!(all.contains(&g.name.to_lowercase()), "{} at {w}x{h}, {look:?}, {sizes:?}\n{all}", g.name);
+                }
+                assert!(all.contains("recent") && all.contains("needs attention"));
             }
         }
     }
@@ -78,6 +158,11 @@ fn draw_at_many_sizes(state: State) {
             v.info = true;
             v.page = 999;
             draw(&state, &v, w, h);
+            v.info = false;
+            for (look, _) in &Look::ALL[1..] {
+                v.look = *look;
+                draw(&state, &v, w, h);
+            }
         }
     }
 }
@@ -109,9 +194,12 @@ fn no_size_panics_odd_data() {
 fn ascii_mode_is_ascii() {
     let mut v = view("");
     v.glyphs = Glyphs::Ascii;
-    for (w, h) in [(160, 45), (80, 24), (30, 10)] {
-        let (text, _) = draw(&standard(None), &v, w, h);
-        assert!(text.is_ascii(), "{text}");
+    for (look, _) in Look::ALL {
+        v.look = look;
+        for (w, h) in [(160, 45), (80, 24), (30, 10)] {
+            let (text, _) = draw(&standard(None), &v, w, h);
+            assert!(text.is_ascii(), "{text}");
+        }
     }
 }
 

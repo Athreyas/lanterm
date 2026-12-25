@@ -73,6 +73,11 @@ pub fn arrange(report: &Report, config: &Config, history: &mut History, now: Dat
     }
     let hidden: HashSet<String> = config.group.iter().filter(|g| g.hide).map(|g| clean(&g.name)).collect();
     groups.retain(|g| !g.services.is_empty() && !hidden.contains(&g.name));
+    for g in &mut groups {
+        if let Some(own) = config.group.iter().find(|c| !c.title.is_empty() && clean(&c.name) == g.name) {
+            g.name = clean(&own.title);
+        }
+    }
     (groups, events)
 }
 
@@ -114,6 +119,14 @@ mod tests {
         assert_eq!(g[0].accent, crate::theme::PINK);
         let g = run(&format!("[discovery]\nshow_new=false\n{c}"), &r, &mut History::default());
         assert_eq!(g.len(), 2);
+    }
+
+    #[test]
+    fn a_title_renames_a_section_and_hiding_goes_by_name() {
+        let r = Report { found: vec![found("unit:a", Status::Up)], ..Default::default() };
+        let g = run("[[group]]\nname=\"Found\"\ntitle=\"My things\"\n", &r, &mut History::default());
+        assert_eq!((g.len(), g[0].name.as_str()), (1, "My things"));
+        assert!(run("[[group]]\nname=\"Found\"\ntitle=\"My things\"\nhide=true\n", &r, &mut History::default()).is_empty());
     }
 
     #[test]

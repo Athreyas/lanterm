@@ -92,14 +92,24 @@ There are no boxes. Colour, headings and empty space separate things, and one th
 side. That side belongs to "needs attention" (above) and "recent" (below). It is there from 80 columns;
 on a narrower screen both go under the services when there is room.
 
-Groups of services flow down the columns on the left, like text in a newspaper. The layout tries three
-lines per service, then two, then one, splits a group across columns only if it must, and picks the
-roomiest version that fits, the same for all groups. If whole groups fit, some may move to another column
-so that the columns are about equally high. Groups stand up to three empty lines apart, services only one. If none fits, it makes pages that turn by themselves (or with
-the arrow keys). Guests are one line under "host". On a small terminal, or when they would cost
-a page of services, the stat panels shrink to one line.
+Groups of services flow down the columns on the left, like text in a newspaper. There are four views, and
+all but the table use the same steps. The first step that shows everything wins:
 
-Nothing is dropped without a page number or a "+N" that says so. The lists on the right roll instead, one
+1. Whole groups. Some may move to another column, so that the columns are about equally high. Groups stand
+   up to three empty lines apart. Cards try three lines per service, then two, then one.
+2. Groups split over columns.
+3. Sections that roll. Small groups are whole, and the long ones get windows of equal height, at least three
+   lines. A group with more than a column's share of the services gets several windows.
+4. Pages, when there are too many groups for three lines each. They turn by themselves (or with left and
+   right). Nothing rolls there, because a page could turn before its lines have come round.
+
+The table is one list and rolls as a whole. Guests are one line under "host". On a small terminal, or when
+they would cost a page of services, the stat panels shrink to one line.
+
+The `v` key writes the chosen view to `~/.local/state/lanterm/view`, with the config's view at that time. If
+you change `display.view` later, the config wins again. The config file itself is never touched.
+
+Nothing is dropped without a page number or a "+N" that says so. The lists on the right roll too, one
 line every 2 seconds, and come round again after an empty line. "Needs attention" is as high as its items,
 up to half of the side, and rolls only when two or more things are wrong now and the list does not fit.
 "Recent" gets the rest. It keeps the last 50 events, one line each. A long text ends in "…", and the same

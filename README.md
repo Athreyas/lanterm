@@ -58,6 +58,27 @@ service, set `hide = true`; if you delete its block, the next discovery adds it 
 
 Containers can also name themselves with labels: `lanterm.name`, `lanterm.group`, `lanterm.hide`.
 
+### Views
+
+Press `v` to change how the services look. Lanterm remembers your choice. `view` under `[display]` sets the
+first one, and `--view` sets it for one start. Try them with `lanterm --demo`.
+
+| | |
+|---|---|
+| `rows` | one line per service: name, uptime, history. The default |
+| `cards` | the name, with a long history below it |
+| `table` | one wide list with a column for the section |
+| `terminal` | words instead of bars |
+
+### Sections
+
+`discover` makes a section for each kind of thing it finds. Change them as you like: `[[group]]` blocks set
+the order, and `title`, `color` and `hide` for each. `group` in a `[[service]]` block moves a service; a new
+name makes a new section.
+
+When a section has more services than fit, it rolls by itself in its own place, and the others stand still.
+Up and down move it by hand.
+
 ### What the colours mean
 
 | | |
@@ -88,7 +109,9 @@ It only reads, and only this host. It contacts other machines only if you write 
 
 | Key | |
 |---|---|
-| arrows, space | next or previous page, when there is more than one |
+| `v` | next view |
+| up, down | scroll what does not fit; after 30 seconds it rolls on by itself |
+| left, right, space | previous or next page, when there are too many sections for one |
 | `i` | what Lanterm cannot see |
 | `r` | redraw |
 | `q` | quit (`keys.quit`) |
