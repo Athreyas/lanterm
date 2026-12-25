@@ -404,6 +404,22 @@ fn corner_names_the_screen_and_the_real_host() {
 }
 
 #[test]
+fn the_footer_never_touches_the_corner() {
+    let s = standard(None);
+    for (look, _) in Look::ALL {
+        for w in 24..=220 {
+            let mut v = view("");
+            v.look = look;
+            let (text, _) = draw(&s, &v, w, 40);
+            let last = text.lines().last().unwrap();
+            if let Some(at) = last.find("TV connected to") {
+                assert!(last[..at].ends_with("  "), "{w} columns: {last}");
+            }
+        }
+    }
+}
+
+#[test]
 fn banner_has_the_name_and_everything_else() {
     for (w, h) in [(160, 45), (120, 33), (160, 24), (80, 24)] {
         let (text, _) = draw(&standard(None), &view(""), w, h);

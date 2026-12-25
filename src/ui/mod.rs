@@ -1070,7 +1070,8 @@ impl Ui<'_> {
         let right = if 1 + first + 2 + right.width() > r.width as usize { self.sp("", SUBTEXT) } else { right };
         // What does not fit is dropped from the end, so page and access hints stay longest.
         let mut spans = vec![Span::raw(" ")];
-        let mut used = 1 + right.width();
+        let gap = if right.width() > 0 { 2 } else { 0 };
+        let mut used = 1 + right.width() + gap;
         for (k, p, text) in keys {
             let len = k.chars().count() + text.chars().count() + 5;
             if used + len > r.width as usize + 4 {

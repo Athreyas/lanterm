@@ -30,4 +30,4 @@
  ● Status page         100% ━━━━━━━━━━━━━   ● Guests 23           100% ━━━━━━━━━━━━━  │ ● 16:08  site: Add the winter…
  ● Metrics             100% ━━━━━━━━━━━━━   ● Backups 24          100% ━━━━━━━━━━━━━  │ ● 10:22  backed up all g… · 10d
  ● Logs               99.8% ━━━━━━━━━━━━━   ● Hypervisor 25       100% ━━━━━━━━━━━━━  │ ● 10:17  started handbook (207)
- arrows page 1/3    i 1 not visible    a tv: player    p tv: nimbus    v view: rows    r redraw TV connected to nimbus
+ arrows page 1/3    i 1 not visible    a tv: player    p tv: nimbus    v view: rows             TV connected to nimbus

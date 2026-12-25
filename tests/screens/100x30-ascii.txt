@@ -27,4 +27,4 @@
                                     * Handbook         100% ======== |
                                                                      | * 17:00  Sign-in went down
                                                                      | * 16:43  Web browser is back
- i 1 not visible    a tv: player    p tv: nimbus    v view: rows    r redrawTV connected to nimbus
+ i 1 not visible    a tv: player    p tv: nimbus    v view: rows            TV connected to nimbus

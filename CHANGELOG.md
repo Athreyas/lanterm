@@ -3,6 +3,12 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-24
+
+### Fixed
+
+- At some widths, such as 100 columns, the last key at the bottom ran into "TV connected to".
+
 ## [0.2.0] - 2026-12-24
 
 ### Changed
@@ -56,5 +62,6 @@ The first version.
 - Input switching for Vizio SmartCast TVs, with a pinned certificate.
 - An optional root shell key, off by default.
 
+[0.2.1]: https://github.com/Athreyas/lanterm/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Athreyas/lanterm/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Athreyas/lanterm/releases/tag/v0.1.0

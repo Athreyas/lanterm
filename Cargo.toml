@@ -1,6 +1,6 @@
 [package]
 name = "lanterm"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 rust-version = "1.88"
 description = "Terminal dashboard that finds what runs on a Linux host and shows it on any screen."
