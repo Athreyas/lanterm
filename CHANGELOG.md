@@ -3,9 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-Version 0.2.0, the first one under the name Lanterm.
+## [0.2.0] - 2026-12-24
 
 ### Changed
 
@@ -16,12 +14,11 @@ Version 0.2.0, the first one under the name Lanterm.
   you have a `[tv]` table.
 - A lighter screen without boxes. The right side is for "needs attention" and, below it, "recent".
 - "Recent" is a list instead of a line at the bottom. It keeps 50 events and rolls through all of them when
-  they do not fit.
-  Each has one line, and the same backup on many days is one entry.
+  they do not fit. Each has one line, and the same backup on many days is one entry.
 - "Needs attention" is as high as its items. It stands still with one alert and rolls when several do not
   fit.
-- Services have one line each, in columns of about the same height (see "views" for others). Guests are one line under
-  "host".
+- Services have one line each, in columns of about the same height (see "views" for others).
+  Guests are one line under "host".
 - Bars and history are thin lines. All bars of a panel have the same length.
 - More space between sections, on screens with 40 lines or more.
 - The bottom right corner says "TV connected to" or "Monitor connected to" and the host's own name. The
@@ -59,4 +56,5 @@ The first version.
 - Input switching for Vizio SmartCast TVs, with a pinned certificate.
 - An optional root shell key, off by default.
 
+[0.2.0]: https://github.com/Athreyas/lanterm/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Athreyas/lanterm/releases/tag/v0.1.0
